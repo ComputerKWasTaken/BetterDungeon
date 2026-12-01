@@ -494,13 +494,13 @@ class TryFeature {
     // Update the current input mode button text from "do" to "try"
     const modeButton = document.querySelector('[aria-label="Change input mode"]');
     if (modeButton) {
-      const modeText = modeButton.querySelector('.font_body');
+      const modeText = this.aid.getModeLabelElement(modeButton);
       if (modeText && modeText.textContent.toLowerCase() === 'do') {
         modeText.textContent = 'try';
       }
       
       // Update the icon to w_controller
-      const iconElement = modeButton.querySelector('.font_icons');
+      const iconElement = this.aid.getIconGlyphElement(modeButton);
       if (iconElement && iconElement.textContent === 'w_run') {
         iconElement.textContent = 'w_controller';
       }
@@ -515,7 +515,7 @@ class TryFeature {
     // Update the send button icon
     const submitButton = document.querySelector('[aria-label="Submit action"]');
     if (submitButton) {
-      const iconElement = submitButton.querySelector('.font_icons');
+      const iconElement = this.aid.getIconGlyphElement(submitButton);
       if (iconElement && iconElement.textContent === 'w_run') {
         iconElement.textContent = 'w_controller';
       }
@@ -526,13 +526,13 @@ class TryFeature {
     // Restore the original mode text
     const modeButton = document.querySelector('[aria-label="Change input mode"]');
     if (modeButton) {
-      const modeText = modeButton.querySelector('.font_body');
+      const modeText = this.aid.getModeLabelElement(modeButton);
       if (modeText && modeText.textContent.toLowerCase() === 'try') {
         modeText.textContent = 'do';
       }
       
       // Restore the icon
-      const iconElement = modeButton.querySelector('.font_icons');
+      const iconElement = this.aid.getIconGlyphElement(modeButton);
       if (iconElement && iconElement.textContent === 'w_controller') {
         iconElement.textContent = 'w_run';
       }
@@ -548,7 +548,7 @@ class TryFeature {
     // Restore the send button icon
     const submitButton = document.querySelector('[aria-label="Submit action"]');
     if (submitButton) {
-      const iconElement = submitButton.querySelector('.font_icons');
+      const iconElement = this.aid.getIconGlyphElement(submitButton);
       if (iconElement && iconElement.textContent === 'w_controller') {
         iconElement.textContent = 'w_run';
       }

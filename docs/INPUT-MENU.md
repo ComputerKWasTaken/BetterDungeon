@@ -2,6 +2,16 @@
 
 Updated September 27, 2026 from a BetterDungeon-off Alpha capture and a live inspection of the open See menu. The current action bar is horizontal on desktop and mobile. Older layouts remain supported as fallbacks.
 
+## Beta/Alpha refresh (December 1, 2026, bundle-verified on beta + alpha)
+
+The aria-label contract above is unchanged — `Change input mode`, `Set to '…' mode`, `Submit action`, `Close 'Input Mode' menu`, `#game-text-input`, `#game-text-input-controller`, and `.gameplay-action-input-dock` are all still generated. What changed is the class/glyph layer:
+
+- `.font_body` and `.font_icons` are no longer assigned by gameplay code. The pill and mode-button labels are plain Tailwind spans (`font-aid … capitalize`); the pill's `textContent` also contains its chevron glyph tokens, so mode detection must read the label span (`AIDungeonService.getModeLabelElement()`) or strip `w_…` tokens.
+- Icon glyphs still render as `w_<name>` ligature text, now in `<span data-slot="platform-icon-glyph" class="font-icons …">` (`AIDungeonService.getIconGlyphElement()`). The submit button renders sprite slices only — it has no glyph element, so submit-icon detection finds nothing and mode detection relies on the pill label and textarea placeholder.
+- No `_btlr-` class exists on the input row; the row carries its radius as an inline style, so the computed-radius walk in `getInputContainer()` is the path that lands, with `#game-text-input-controller` as the final fallback.
+- Strip entries are native `<button>` elements and may not carry an explicit `role` attribute; menu entry lookup matches the element as well as `role="button"` / `role="menuitemradio"`.
+- There is no `[role="menu"][aria-label="Input mode"]` in this build — the horizontal strip serves all layouts. The See menu's Image/Video radio items carry only the text `Image` / `Video` (no `Generate an image` / `Generate a video` aria-labels), and the strip's See button only gets `aria-label="See"` when the See-menu capability is present.
+
 ## Current Alpha layout
 
 | Control | Selector / behavior |

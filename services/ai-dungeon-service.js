@@ -80,8 +80,9 @@ class AIDungeonService {
     IS_VIEW:             '.is_View',
     IS_TEXT:             '.is_Text',
     IS_TEXTAREA:         '.is_TextArea',
-    FONT_ICONS:          '.font_icons',
+    FONT_ICONS:          '.font-icons, .font_icons',
     FONT_BODY:           '.font_body',
+    ICON_GLYPH:          '[data-slot="platform-icon-glyph"], .font-icons, .font_icons',
     FONT_HEADING:        '.font_heading',
     FONT_MONO:           '.font_mono',
   };
@@ -210,6 +211,30 @@ class AIDungeonService {
 
   // ==================== INPUT MODE QUERIES ====================
 
+  // Icon glyphs still render as ligature text (w_<name>), but the current
+  // Beta/Alpha build puts them in a [data-slot="platform-icon-glyph"] span
+  // (.font-icons); older builds used .font_icons elements.
+  getIconGlyphElement(container) {
+    return container?.querySelector(AIDungeonService.SEL.ICON_GLYPH) || null;
+  }
+
+  // The mode label inside the pill or a mode button. Older builds used a
+  // .font_body span; the current build uses a plain span whose text is the
+  // mode name, sitting next to glyph spans. A label candidate is a leaf
+  // span whose text carries no w_ glyph token.
+  getModeLabelElement(container) {
+    if (!container) return null;
+    const legacy = container.querySelector('.font_body');
+    if (legacy) return legacy;
+    for (const span of container.querySelectorAll('span')) {
+      if (span.querySelector('span')) continue;
+      if (span.matches(AIDungeonService.SEL.ICON_GLYPH)) continue;
+      const text = span.textContent.trim();
+      if (text && !/\bw_[a-z0-9_]+\b/i.test(text)) return span;
+    }
+    return null;
+  }
+
   // Returns the expanded input mode menu container, or null if closed
   getInputModeMenu() {
     const mobile = document.querySelector(AIDungeonService.SEL.MOBILE_MODE_MENU);
@@ -278,7 +303,9 @@ class AIDungeonService {
   // Only search the input menu, never another dialog's radio items. Alpha uses
   // bare text beside SVG icons on mobile and explicit aria-labels on desktop.
   getInputMenuEntryName(element) {
-    const entry = element?.closest?.('[role="menuitemradio"], [role="button"]');
+    // The current build's strip entries are native <button> elements, which
+    // may not carry an explicit role attribute — match the element as well.
+    const entry = element?.closest?.('[role="menuitemradio"], [role="button"], button');
     const menu = this.getInputModeMenu();
     if (!entry || !menu?.contains(entry)) return null;
     const label = entry.getAttribute('aria-label') || '';
@@ -296,7 +323,7 @@ class AIDungeonService {
     const menu = this.getInputModeMenu();
     if (!menu) return null;
     const target = name.toLowerCase();
-    return Array.from(menu.querySelectorAll('[role="button"], [role="menuitemradio"]'))
+    return Array.from(menu.querySelectorAll('[role="button"], [role="menuitemradio"], button'))
       .find(entry => this.getInputMenuEntryName(entry) === target) || null;
   }
 
@@ -316,7 +343,7 @@ class AIDungeonService {
   getAllModeButtons() {
     const menu = this.getInputModeMenu();
     if (!menu) return [];
-    return Array.from(menu.querySelectorAll('[role="button"], [role="menuitemradio"]'))
+    return Array.from(menu.querySelectorAll('[role="button"], [role="menuitemradio"], button'))
       .filter(el => {
         const name = this.getInputMenuEntryName(el);
         return name && !['image', 'video'].includes(name);
@@ -330,8 +357,12 @@ class AIDungeonService {
   detectCurrentMode() {
     const modeBtn = this.getModeButton();
     if (!modeBtn) return null;
-    const label = modeBtn.querySelector('.font_body');
-    const raw = (label?.textContent || modeBtn.textContent).trim().toLowerCase();
+    const label = this.getModeLabelElement(modeBtn);
+    // The pill's textContent also contains its chevron glyph tokens
+    // (w_chevron_left / w_chevron_right) in the current build — strip any
+    // w_ glyph token before reading the mode name from it.
+    const raw = (label?.textContent || modeBtn.textContent.replace(/\bw_[a-z0-9_]+\b/gi, ' '))
+      .trim().toLowerCase().replace(/\s+/g, ' ');
     if (raw.startsWith('command')) return 'command';
     if (raw.includes('video')) return 'video';
     if (raw.includes('image')) return 'image';
@@ -497,8 +528,8 @@ class AIDungeonService {
           if (e.pointerType === 'mouse') button.focus({ preventScroll: true });
         });
       } else {
-        const glyph = button.querySelector('.font_icons');
-        const text = button.querySelector('.font_body');
+        const glyph = this.getIconGlyphElement(button);
+        const text = this.getModeLabelElement(button);
         if (glyph) glyph.textContent = icon;
         if (text) text.textContent = label;
         button.addEventListener('keydown', e => {
@@ -1115,7 +1146,10 @@ class AIDungeonService {
       if (style.borderRadius && parseFloat(style.borderRadius) > 8) return parent;
       parent = parent.parentElement;
     }
-    return null;
+    // The current build has no _btlr- row; its input row carries the radius
+    // as an inline style (found by the walk above). If no ancestor qualifies,
+    // the controller wrapper is the remaining stable anchor.
+    return document.querySelector('#game-text-input-controller');
   }
 
   // Detects whether the input drawer is currently open (visible and interactive)
@@ -1130,7 +1164,7 @@ class AIDungeonService {
   // Gets the icon glyph name from the submit button (varies by active mode)
   getSubmitIconGlyph() {
     const btn = this.getSubmitButton();
-    const icon = btn?.querySelector('.font_icons');
+    const icon = this.getIconGlyphElement(btn);
     return icon?.textContent?.trim() || null;
   }
 

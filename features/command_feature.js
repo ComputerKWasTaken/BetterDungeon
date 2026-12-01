@@ -406,7 +406,7 @@ class CommandFeature {
     // Update the current input mode button text
     const modeButton = document.querySelector('[aria-label="Change input mode"]');
     if (modeButton) {
-      const modeText = modeButton.querySelector('.font_body');
+      const modeText = this.aid.getModeLabelElement(modeButton);
       if (modeText) {
         const lower = modeText.textContent.toLowerCase();
         if (lower === 'story' || lower.startsWith('command')) {
@@ -428,7 +428,7 @@ class CommandFeature {
     // Update the send button icon from paper plane to AI icon
     const submitButton = document.querySelector('[aria-label="Submit action"]');
     if (submitButton) {
-      const iconElement = submitButton.querySelector('.font_icons');
+      const iconElement = this.aid.getIconGlyphElement(submitButton);
       if (iconElement && iconElement.textContent === 'w_paper_plane') {
         iconElement.textContent = 'w_ai';
       }
@@ -442,7 +442,7 @@ class CommandFeature {
     // Restore the original mode text
     const modeButton = document.querySelector('[aria-label="Change input mode"]');
     if (modeButton) {
-      const modeText = modeButton.querySelector('.font_body');
+      const modeText = this.aid.getModeLabelElement(modeButton);
       if (modeText) {
         const lower = modeText.textContent.toLowerCase();
         if (lower.startsWith('command')) {
@@ -461,7 +461,7 @@ class CommandFeature {
     // Restore the send button icon from AI icon back to paper plane
     const submitButton = document.querySelector('[aria-label="Submit action"]');
     if (submitButton) {
-      const iconElement = submitButton.querySelector('.font_icons');
+      const iconElement = this.aid.getIconGlyphElement(submitButton);
       if (iconElement && iconElement.textContent === 'w_ai') {
         iconElement.textContent = 'w_paper_plane';
       }
