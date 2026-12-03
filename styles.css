@@ -3583,6 +3583,11 @@ html[data-bd-form-factor="mobile"] .bd-routine-button { min-height: 40px; }
   border-bottom: 1px solid var(--bd-border-subtle);
 }
 
+.bd-navigator-drawer .bd-navigator-context-control {
+  padding: var(--bd-space-3) 0;
+  border-bottom: 1px solid var(--bd-border-subtle);
+}
+
 .bd-navigator-drawer .bd-navigator-change-control {
   padding: var(--bd-space-3) 0 0;
 }
@@ -3780,6 +3785,7 @@ html[data-bd-form-factor="mobile"] .bd-routine-button { min-height: 40px; }
 }
 
 .bd-navigator-thinking-value,
+.bd-navigator-context-value,
 .bd-navigator-change-value {
   color: var(--bd-text-primary);
   font-size: var(--bd-font-size-xs);

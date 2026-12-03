@@ -457,6 +457,13 @@ class NavigatorFeature {
           </span>
           <input type="range" min="0" max="0" step="1" value="0" data-nav-setting="thinkingLevel" aria-label="Thinking level">
         </label>
+        <label class="bd-navigator-setting-control bd-navigator-context-control">
+          <span class="bd-navigator-setting-heading">
+            <span>Context size</span>
+            <span class="bd-navigator-context-value" aria-live="polite"></span>
+          </span>
+          <input type="range" min="0" max="2" step="1" value="1" data-nav-setting="contextSize" aria-label="Context size">
+        </label>
         <fieldset class="bd-navigator-setting-control bd-navigator-change-control">
           <legend class="bd-navigator-sr-only">Changes</legend>
           <span class="bd-navigator-setting-heading">
@@ -624,6 +631,9 @@ class NavigatorFeature {
     settings.querySelector('[data-nav-setting="thinkingLevel"]')?.addEventListener('input', event => {
       this.updateThinkingLevelLabel(Number(event.target.value));
     });
+    settings.querySelector('[data-nav-setting="contextSize"]')?.addEventListener('input', event => {
+      this.updateContextSizeLabel(Number(event.target.value));
+    });
     this.stopBtn.addEventListener('click', () => this.routines ? this.routines.stop() : this.session?.abort());
     confirmation.querySelector('.bd-navigator-confirmation-cancel').addEventListener('click', () => this.resolveConfirmation(false));
     confirmation.querySelector('.bd-navigator-confirmation-accept').addEventListener('click', () => this.resolveConfirmation(true));
@@ -694,6 +704,13 @@ class NavigatorFeature {
         : 'The configured provider advertises no thinking-level support.';
       this.updateThinkingLevelLabel(nearestIndex);
     }
+    const contextSizes = ['efficient', 'balanced', 'generous'];
+    const contextSize = this.settingsPanel.querySelector('[data-nav-setting="contextSize"]');
+    if (contextSize) {
+      const contextIndex = contextSizes.indexOf(settings.contextSize);
+      contextSize.value = String(contextIndex >= 0 ? contextIndex : 1);
+      this.updateContextSizeLabel(contextIndex >= 0 ? contextIndex : 1);
+    }
     const changeMode = ['automatic', 'proposed', 'none'].includes(settings.changeMode)
       ? settings.changeMode
       : 'automatic';
@@ -703,6 +720,12 @@ class NavigatorFeature {
     const modeLabels = { automatic: 'Automatic', proposed: 'Approval', none: 'No changes' };
     const changeValue = this.settingsPanel.querySelector('.bd-navigator-change-value');
     if (changeValue) changeValue.textContent = modeLabels[changeMode];
+  }
+
+  updateContextSizeLabel(index) {
+    const label = this.settingsPanel?.querySelector('.bd-navigator-context-value');
+    if (!label) return;
+    label.textContent = ['Efficient', 'Balanced', 'Generous'][Number(index)] || 'Balanced';
   }
 
   updateThinkingLevelLabel(index) {
@@ -717,6 +740,13 @@ class NavigatorFeature {
     if (key === 'thinkingLevel') {
       const supported = this.session.getSettings?.().providerThinkingLevels || [];
       const selected = supported[Number(rawValue)];
+      if (!selected) return;
+      await this.session.saveSettings({ [key]: selected });
+      this.renderNavigatorSettings();
+      return;
+    }
+    if (key === 'contextSize') {
+      const selected = ['efficient', 'balanced', 'generous'][Number(rawValue)];
       if (!selected) return;
       await this.session.saveSettings({ [key]: selected });
       this.renderNavigatorSettings();

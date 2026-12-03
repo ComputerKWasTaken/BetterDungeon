@@ -33,6 +33,7 @@
   const NAVIGATOR_DEFAULTS_STORAGE_KEY = 'betterDungeon_navigator_defaults';
   const NAVIGATOR_ADVENTURE_SETTINGS_PREFIX = 'betterDungeon_navigator_adventure_';
   const THINKING_LEVELS = ['minimal', 'low', 'medium', 'high'];
+  const CONTEXT_SIZES = ['efficient', 'balanced', 'generous'];
   const CHANGE_MODES = ['automatic', 'proposed', 'none'];
   const DEFAULT_CHANGE_MODE = 'automatic';
   const DEFAULT_NAVIGATOR_SETTINGS = Object.freeze({ changeMode: DEFAULT_CHANGE_MODE });
@@ -179,11 +180,12 @@
       this.mutationQueue = Promise.resolve();
       this.changeMode = DEFAULT_CHANGE_MODE;
       this.thinkingLevel = 'low';
+      this.contextSize = 'balanced';
       this.providerStatus = null;
       this.hasLoadedSettings = false;
       this.fallbackSettings = { ...DEFAULT_NAVIGATOR_SETTINGS };
       this.adventureSettings = {};
-      this.effectiveSettings = { ...DEFAULT_NAVIGATOR_SETTINGS, changeMode: 'none', thinkingLevel: 'low' };
+      this.effectiveSettings = { ...DEFAULT_NAVIGATOR_SETTINGS, changeMode: 'none', thinkingLevel: 'low', contextSize: 'balanced' };
       this.boundStorageChange = (changes, areaName) => this.onStorageChange(changes, areaName);
       this.settingsReady = this.loadSettings();
       this.destroyed = false;
@@ -497,6 +499,7 @@
     normalizeSettings(value) {
       const result = {};
       if (THINKING_LEVELS.includes(value?.thinkingLevel)) result.thinkingLevel = value.thinkingLevel;
+      if (CONTEXT_SIZES.includes(value?.contextSize)) result.contextSize = value.contextSize;
       if (CHANGE_MODES.includes(value?.changeMode)) {
         result.changeMode = value.changeMode;
       } else if (
@@ -514,7 +517,7 @@
     async loadSettings() {
       if (!isExtensionContextValid()) {
         this.setChangeMode('none');
-        this.effectiveSettings = { ...DEFAULT_NAVIGATOR_SETTINGS, changeMode: 'none', thinkingLevel: 'low' };
+        this.effectiveSettings = { ...DEFAULT_NAVIGATOR_SETTINGS, changeMode: 'none', thinkingLevel: 'low', contextSize: 'balanced' };
         return this.effectiveSettings;
       }
       const [syncResult, localResult] = await Promise.all([
@@ -525,11 +528,12 @@
         if (!this.hasLoadedSettings) {
           this.fallbackSettings = { ...DEFAULT_NAVIGATOR_SETTINGS };
           this.adventureSettings = {};
-          this.effectiveSettings = { ...DEFAULT_NAVIGATOR_SETTINGS, changeMode: 'none', thinkingLevel: 'low' };
+          this.effectiveSettings = { ...DEFAULT_NAVIGATOR_SETTINGS, changeMode: 'none', thinkingLevel: 'low', contextSize: 'balanced' };
         } else {
-          this.effectiveSettings = { ...this.effectiveSettings, changeMode: 'none', thinkingLevel: 'low' };
+          this.effectiveSettings = { ...this.effectiveSettings, changeMode: 'none', thinkingLevel: 'low', contextSize: 'balanced' };
         }
         this.thinkingLevel = 'low';
+        this.contextSize = 'balanced';
         this.setChangeMode('none');
         return this.effectiveSettings;
       }
@@ -546,6 +550,7 @@
       this.fallbackSettings.thinkingLevel = THINKING_LEVELS.includes(legacyThinking)
         ? legacyThinking
         : (defaults.thinkingLevel || 'low');
+      this.fallbackSettings.contextSize = defaults.contextSize || 'balanced';
       const adventureSettingsKey = this.adventureSettingsKey();
       const rawStoredSettings = localResult[adventureSettingsKey] || {};
       const migratedSettings = { ...rawStoredSettings };
@@ -585,10 +590,12 @@
         ...normalizedAdventure,
         changeMode: normalizedAdventure.changeMode || this.fallbackSettings.changeMode || DEFAULT_CHANGE_MODE,
         thinkingLevel: normalizedAdventure.thinkingLevel || this.fallbackSettings.thinkingLevel || 'low',
+        contextSize: normalizedAdventure.contextSize || this.fallbackSettings.contextSize || 'balanced',
       };
       this.effectiveSettings = effective;
       this.hasLoadedSettings = true;
       this.thinkingLevel = effective.thinkingLevel;
+      this.contextSize = effective.contextSize;
       this.setChangeMode(effective.changeMode);
       return effective;
     }
@@ -745,6 +752,7 @@
         const snapshot = await this.contextReader.build({
           signal,
           maxChars: options.maxChars,
+          contextTier: options.contextTier || this.contextSize,
         });
         if (revision === this.contextRevision) {
           this.contextSnapshot = snapshot;
