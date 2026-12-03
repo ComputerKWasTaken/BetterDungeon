@@ -3621,26 +3621,40 @@ html[data-bd-form-factor="mobile"] .bd-routine-button { min-height: 40px; }
 }
 
 .bd-navigator-drawer .bd-navigator-empty-icon {
-  margin-bottom: var(--bd-space-1);
+  margin-bottom: var(--bd-space-2);
   font-size: 18px;
+}
+
+.bd-navigator-drawer .bd-navigator-welcome {
+  color: var(--bd-text-secondary);
+  font-weight: var(--bd-font-weight-normal);
+}
+
+.bd-navigator-drawer .bd-navigator-welcome strong {
+  margin-bottom: var(--bd-space-2);
 }
 
 .bd-navigator-drawer .bd-navigator-quick-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  gap: var(--bd-space-2);
   width: 100%;
   max-width: 336px;
   margin-top: var(--bd-space-3);
 }
 
 .bd-navigator-drawer .bd-navigator-quick-actions button {
-  min-height: 32px;
-  padding: var(--bd-space-1) var(--bd-space-2);
+  min-height: 30px;
+  padding: 0 var(--bd-space-2);
   border-color: transparent;
   border-radius: var(--bd-radius-lg);
   background: var(--bd-tag-bg);
-  line-height: var(--bd-line-height-normal);
+  font-size: var(--bd-font-size-xs);
+  line-height: var(--bd-line-height-tight);
+}
+
+.bd-navigator-drawer .bd-navigator-quick-actions .bd-navigator-quick-action-wide {
+  grid-column: 1 / -1;
 }
 
 .bd-navigator-drawer .bd-navigator-quick-actions button:hover:not(:disabled) {

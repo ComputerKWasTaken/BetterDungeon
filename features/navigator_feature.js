@@ -551,7 +551,7 @@ class NavigatorFeature {
         <button type="button" data-prompt="Review my AI Instructions and propose a clearer, more effective version.">Improve AI Instructions</button>
         <button type="button" data-prompt="Check my Story Cards for gaps, contradictions, or weak entries.">Check Story Cards</button>
         <button type="button" data-prompt="Use the recent story and adventure context to suggest what should happen next.">Brainstorm next steps</button>
-        <button type="button" data-prompt="Help me set up a Routine. Ask me what I want it to do and how often it should run, then propose one for me to approve.">Set up a Routine</button>
+        <button type="button" class="bd-navigator-quick-action-wide" data-prompt="Help me set up a Routine. Ask me what I want it to do and how often it should run, then propose one for me to approve.">Set up a Routine</button>
       </div>
     `;
     transcript.appendChild(empty);
