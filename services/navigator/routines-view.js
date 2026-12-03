@@ -22,6 +22,7 @@
       this.feature = feature;
       this.runner = feature.routines;
       this.view = 'chat';
+      this.listTab = 'rules';
       this.renderVersion = 0;
       this.rulesRenderVersion = 0;
       this.fileRequests = new Map();
@@ -29,8 +30,7 @@
       if (!this.nav) throw new Error('Navigator view navigation could not be initialized. Reload the page and try again.');
       const views = [
         ['chat', 'Chat', 'icon-message-square'],
-        ['routines', 'Routines', 'icon-bot'],
-        ['activity', 'Activity', 'icon-activity']
+        ['routines', 'Routines', 'icon-bot']
       ];
       for (const [view, label, icon] of views) {
         const tab = button('', () => this.show(view));
@@ -87,7 +87,7 @@
       feature.setInspectorOpen(false, { focus: false });
       feature.setSettingsOpen(false, { focus: false });
       this.panel.replaceChildren();
-      this.panel.hidden = !['routines', 'activity'].includes(view);
+      this.panel.hidden = view !== 'routines';
       feature.drawer.dataset.routineView = view;
       feature.transcriptEl.hidden = this.panel.hidden === false;
       feature.composerEl.hidden = this.panel.hidden === false;
@@ -95,12 +95,14 @@
       feature.settingsToggle.disabled = !this.panel.hidden;
       this.threadLabel.hidden = view !== 'thread';
       for (const tab of this.nav.children) {
-        tab.setAttribute('aria-current', String(tab.dataset.view === (view === 'thread' ? 'activity' : view)));
+        tab.setAttribute('aria-current', String(tab.dataset.view === (view === 'thread' ? 'routines' : view)));
       }
       try {
         if (view === 'chat') feature.selectSession(feature.chatSession);
-        else if (view === 'routines') await this.renderRules();
-        else if (view === 'activity') await this.renderActivity(version);
+        else if (view === 'routines') {
+          if (this.listTab === 'activity') await this.renderActivity(version);
+          else await this.renderRules();
+        }
         else if (view === 'thread') {
           const session = await this.runner.sessionFor(routineId);
           if (version !== this.renderVersion) return;
@@ -108,7 +110,7 @@
           if (version !== this.renderVersion) return;
           feature.selectSession(session);
           const name = this.runner.rules.find(rule => rule.id === routineId)?.name || 'Routine history';
-          this.threadLabel.replaceChildren(button('← Activity', () => this.show('activity')), element('span', '', name));
+          this.threadLabel.replaceChildren(button('← Activity', () => { this.listTab = 'activity'; this.show('routines'); }), element('span', '', name));
           if (runId) {
             const message = session.getMessages().find(item => item.runId === runId);
             feature.messageNodes.get(message?.id)?.node.scrollIntoView({ block: 'start' });
@@ -129,16 +131,40 @@
       try { await operation(); } catch (error) { this.error(error); }
     }
 
+    renderListSwitch() {
+      const group = element('div', 'bd-routine-scope-toggle bd-routine-list-switch');
+      group.setAttribute('role', 'radiogroup');
+      group.setAttribute('aria-label', 'Routines or Activity');
+      for (const [value, text] of [['rules', 'Routines'], ['activity', 'Activity']]) {
+        const option = element('label', 'bd-routine-scope-option');
+        const input = element('input');
+        input.type = 'radio';
+        input.name = 'bd-routine-list';
+        input.value = value;
+        input.checked = this.listTab === value;
+        input.addEventListener('change', () => {
+          if (!input.checked || this.listTab === value) return;
+          this.listTab = value;
+          void this.show('routines');
+        });
+        option.append(input, element('span', 'bd-routine-scope-segment', text));
+        group.append(option);
+      }
+      return group;
+    }
+
     async renderRules() {
       const version = ++this.rulesRenderVersion;
       let activity = this.runner.activity;
       try { activity = await this.runner.readActivity(); } catch { /* The in-memory activity still shows the latest known runs. */ }
-      if (version !== this.rulesRenderVersion || this.view !== 'routines' || this.editing) return;
+      if (version !== this.rulesRenderVersion || this.view !== 'routines' || this.listTab !== 'rules' || this.editing) return;
       this.panel.replaceChildren();
+      this.panel.append(this.renderListSwitch());
       this.panel.append(element('p', 'bd-routine-hint', 'Routines are standing instructions for Navigator. Enabled Routines run on their own every few actions while you play.'));
       const setup = button('Set up a Routine in Chat', () => {
         void this.show('chat').then(() => this.feature.handleQuickAction('Help me set up a Routine. Ask me what I want it to do and how often it should run, then propose one for me to approve.'));
       });
+      setup.classList.add('bd-routine-setup-cta');
       this.panel.append(setup);
       const changeMode = this.feature.session?.getSettings?.()?.changeMode;
       if (changeMode === 'none') this.panel.append(element('p', 'bd-routine-hint', 'Navigator is set to No changes: Routines can review, not edit. Change it in Settings.'));
@@ -278,8 +304,10 @@
 
     async renderActivity(version = this.renderVersion) {
       const activity = await this.runner.readActivity();
-      if (this.view !== 'activity' || version !== this.renderVersion) return;
-      this.panel.replaceChildren(element('p', 'bd-routine-hint', 'Routine activity for this adventure. Open a run to review its changes or reply in that Routine’s conversation. History is kept locally and older entries are trimmed.'));
+      if (this.view !== 'routines' || this.listTab !== 'activity' || version !== this.renderVersion) return;
+      this.panel.replaceChildren();
+      this.panel.append(this.renderListSwitch());
+      this.panel.append(element('p', 'bd-routine-hint', 'Routine activity for this adventure. Open a run to review its changes or reply in that Routine’s conversation. History is kept locally and older entries are trimmed.'));
       if (!activity.length) this.panel.append(element('p', '', 'No Routine runs yet.'));
       for (const record of activity) {
         const card = element('article', 'bd-routine-card');
@@ -294,7 +322,8 @@
     }
 
     async openActivity(record = null) {
-      await this.show(record?.routineId ? 'thread' : 'activity', record?.routineId, record?.id);
+      if (!record?.routineId) this.listTab = 'activity';
+      await this.show(record?.routineId ? 'thread' : 'routines', record?.routineId, record?.id);
       if (!this.destroyed) this.feature.openDrawer();
     }
 
@@ -342,9 +371,11 @@
         clearTimeout(this.noticeTimer);
         this.noticeTimer = setTimeout(() => { this.notice.hidden = true; }, 10000);
       }
-      if (this.view === 'activity') void this.renderActivity().catch(error => this.error(error));
       // Avoid replacing editor inputs while storage or streaming events arrive.
-      if (this.view === 'routines' && !this.editing) this.renderRules();
+      if (this.view === 'routines' && !this.editing) {
+        if (this.listTab === 'activity') void this.renderActivity().catch(error => this.error(error));
+        else this.renderRules();
+      }
       this.feature.updateComposerState();
     }
 

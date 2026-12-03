@@ -78,11 +78,12 @@ waiting runs and prevents new triggers, but lets its current run finish.
 ## Review and guidance
 
 The gameplay status chip shows current work and provides Stop. A brief notice
-links to applied changes, required approvals, or errors. **Activity** lists
-Routine runs for the current adventure. Open one to review its transcript and
-change cards, then reply to guide that Routine with fresh adventure context.
+links to applied changes, required approvals, or errors. The **Activity**
+switch inside **Routines** lists runs for the current adventure. Open one to
+review its transcript and change cards, then reply to guide that Routine with
+fresh adventure context.
 Each Routine has a separate conversation in each adventure; normal Chat remains
-separate. Player-requested runs appear in the same Activity view and use that
+separate. Player-requested runs appear in the same Activity list and use that
 Routine’s conversation. Asking for a run does not enable its automatic trigger.
 
 Routines inherit the adventure's Navigator provider, thinking setting, and
