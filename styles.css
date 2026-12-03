@@ -3202,7 +3202,7 @@ html[data-bd-form-factor="desktop"] .bd-widget-module-controls {
   overscroll-behavior: contain;
   padding: var(--bd-space-4);
 }
-.bd-routine-list-switch { flex: 0 0 auto; }
+.bd-routine-scope-toggle.bd-routine-list-switch { flex: 0 0 auto; }
 .bd-routine-setup-cta { align-self: flex-start; }
 .bd-routine-panel[hidden], .bd-routine-status[hidden], .bd-routine-notice[hidden],
 .bd-routine-thread-label[hidden], .bd-routine-status [hidden],
