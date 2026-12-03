@@ -135,10 +135,14 @@
       try { activity = await this.runner.readActivity(); } catch { /* The in-memory activity still shows the latest known runs. */ }
       if (version !== this.rulesRenderVersion || this.view !== 'routines' || this.editing) return;
       this.panel.replaceChildren();
-      this.panel.append(element('p', 'bd-routine-hint', 'When enabled, a Routine runs on its own after its chosen number of completed actions. Use Run now on any Routine to run it immediately.'));
+      this.panel.append(element('p', 'bd-routine-hint', 'Routines are standing instructions for Navigator. Enabled Routines run on their own every few actions while you play.'));
+      const setup = button('Set up a Routine in Chat', () => {
+        void this.show('chat').then(() => this.feature.handleQuickAction('Help me set up a Routine. Ask me what I want it to do and how often it should run, then propose one for me to approve.'));
+      });
+      this.panel.append(setup);
       const changeMode = this.feature.session?.getSettings?.()?.changeMode;
-      if (changeMode === 'none') this.panel.append(element('p', 'bd-routine-hint', 'Navigator is set to No changes, so Routines can review but not change anything. You can change this in Settings.'));
-      else if (changeMode === 'proposed') this.panel.append(element('p', 'bd-routine-hint', 'Changes from Routines will be proposed for your approval first, as set in Settings.'));
+      if (changeMode === 'none') this.panel.append(element('p', 'bd-routine-hint', 'Navigator is set to No changes: Routines can review, not edit. Change it in Settings.'));
+      else if (changeMode === 'proposed') this.panel.append(element('p', 'bd-routine-hint', 'Routine changes will ask for approval first (see Settings).'));
       const actions = element('div', 'bd-routine-actions');
       actions.append(button('New Routine', () => this.editor()), button('Import', () => this.act(() => this.importFile())), button('Export', () => this.act(() => this.exportFile())));
       this.panel.append(actions);
@@ -158,29 +162,21 @@
           finally { input.disabled = false; }
         }));
         label.append(input, element('strong', '', rule.name));
-        if (rule.summary) label.append(element('span', 'bd-routine-example-tag', 'Example'));
         const runNow = button('Run now', () => {
           try { this.runner.requestRun(rule.id); } catch (error) { this.error(error); }
         });
         runNow.classList.add('bd-routine-run-now');
         row.append(label, runNow, button('Edit', () => this.editor(rule)));
-        const scopeText = this.runner.overrideMode
-          ? (this.runner.isEnabled(rule) !== rule.enabled ? `this adventure (shared: ${rule.enabled ? 'on' : 'off'})` : 'this adventure')
-          : 'every adventure';
-        card.append(row, element('p', 'bd-routine-hint', `Runs every ${rule.interval} action${rule.interval === 1 ? '' : 's'} · ${this.runner.isEnabled(rule) ? 'Enabled' : 'Off'} · ${scopeText}`));
+        card.append(row, element('p', 'bd-routine-hint', `Every ${rule.interval} action${rule.interval === 1 ? '' : 's'}`));
+        const pulse = [];
         const lastRun = activity.find(record => record.routineId === rule.id);
         if (lastRun) {
-          const parts = ['Last run'];
-          if (lastRun.milestone) parts.push(`action ${lastRun.milestone}`);
-          if (lastRun.applied) parts.push(`${lastRun.applied} change${lastRun.applied === 1 ? '' : 's'} applied`);
-          parts.push(ACTIVITY_STATUS_LABELS[lastRun.status] || lastRun.status);
-          card.append(element('p', 'bd-routine-hint', parts.join(' · ')));
-        } else card.append(element('p', 'bd-routine-hint', 'Not run yet'));
-        const schedule = this.runner.scheduleInfo(rule);
-        if (schedule) {
-          const toGo = schedule.nextAt - schedule.count;
-          card.append(element('p', 'bd-routine-hint', `Next run at action ${schedule.nextAt} · ${toGo} action${toGo === 1 ? '' : 's'} to go`));
+          pulse.push(lastRun.milestone ? `Last run at action ${lastRun.milestone}` : 'Last run · Requested');
+          if (lastRun.applied) pulse.push(`${lastRun.applied} change${lastRun.applied === 1 ? '' : 's'}`);
         }
+        const schedule = this.runner.scheduleInfo(rule);
+        if (schedule) pulse.push(`Next at action ${schedule.nextAt}`);
+        if (pulse.length) card.append(element('p', 'bd-routine-hint', pulse.join(' · ')));
         if (rule.interval <= 2) card.append(element('p', 'bd-routine-hint', 'Frequent runs can use substantial provider quota or paid usage.'));
         card.append(element('p', 'bd-routine-preview', rule.summary || rule.instruction));
         this.panel.append(card);
@@ -219,8 +215,8 @@
         group.append(option);
       }
       scope.append(group, element('p', 'bd-routine-hint', this.runner.overrideMode
-        ? 'This adventure has its own on/off switches. Toggling a Routine here changes only this adventure; its name, instructions, and interval stay shared.'
-        : 'Turning a Routine on or off applies in every adventure on this device.'));
+        ? 'This adventure has its own switches. Names, instructions, and intervals stay shared.'
+        : 'On/off applies in every adventure on this device.'));
       this.panel.append(scope);
     }
 
@@ -239,10 +235,10 @@
         return input;
       };
       const name = field('Name', 'input', rule.name, 80);
-      this.panel.append(element('p', 'bd-routine-hint', 'Plain words are fine — say what Navigator should check, what it may change, and when it should leave things alone. The Example routines show the pattern.'));
+      this.panel.append(element('p', 'bd-routine-hint', 'What should Navigator check, what may it change, and when should it leave things alone?'));
       const instruction = field('Instructions for Navigator', 'textarea', rule.instruction, 7000);
       instruction.rows = 8;
-      instruction.placeholder = 'Example: Review the recent story and the current Story Cards. Read what already exists before changing anything. Update only what has clearly changed, and make no change when none is needed. Briefly report what you changed, or why no change was needed.';
+      instruction.placeholder = 'Review the recent story and the Story Cards. Read what exists before changing anything. Update only what has clearly changed, and skip when nothing needs it. Report briefly what changed.';
       const intervalField = element('label', 'bd-routine-field');
       const intervalLabel = element('span', '', 'Run every');
       const intervalWrap = element('span', 'bd-routine-interval');
@@ -253,7 +249,7 @@
       intervalWrap.append(interval, element('span', '', 'actions'));
       intervalField.append(intervalLabel, intervalWrap);
       this.panel.append(intervalField);
-      this.panel.append(element('p', 'bd-routine-hint', 'Counts every story entry — yours and the AI’s, including Continue and Retry — so every 5 actions is about every 2–3 turns of play. Runs at actions 5, 10, 15… and never catches up for time away: enabling starts counting toward the next run point.'));
+      this.panel.append(element('p', 'bd-routine-hint', 'Counts every story entry, yours and the AI\'s, including Continue and Retry. No catch-up for time away: enabling starts counting from now.'));
       const enabled = element('input'); enabled.type = 'checkbox';
       enabled.checked = existing ? this.runner.isEnabled(rule) : rule.enabled;
       const toggle = element('label', 'bd-routine-toggle');

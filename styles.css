@@ -3221,14 +3221,6 @@ html[data-bd-form-factor="desktop"] .bd-widget-module-controls {
 .bd-routine-row { justify-content: space-between; }
 .bd-routine-toggle { min-width: 0; cursor: pointer; }
 .bd-routine-toggle strong { overflow-wrap: anywhere; }
-.bd-routine-example-tag {
-  padding: 0 var(--bd-space-2);
-  border: 1px solid var(--bd-border-subtle);
-  border-radius: var(--bd-radius-xl);
-  color: var(--bd-text-secondary);
-  font-size: var(--bd-font-size-xs);
-  white-space: nowrap;
-}
 .bd-routine-run-now { margin-left: auto; }
 /* AI Dungeon resets native form controls, including checkbox appearance and
    dimensions. Restore these explicitly inside our own controls. */
@@ -3619,25 +3611,26 @@ html[data-bd-form-factor="mobile"] .bd-routine-button { min-height: 40px; }
 .bd-navigator-drawer .bd-navigator-empty {
   width: 100%;
   max-width: 360px;
-  padding: var(--bd-space-5) 0;
+  padding: var(--bd-space-3) 0;
 }
 
 .bd-navigator-drawer .bd-navigator-empty-icon {
-  margin-bottom: var(--bd-space-2);
-  font-size: 24px;
+  margin-bottom: var(--bd-space-1);
+  font-size: 18px;
 }
 
 .bd-navigator-drawer .bd-navigator-quick-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
   width: 100%;
   max-width: 336px;
-  margin-top: var(--bd-space-4);
+  margin-top: var(--bd-space-3);
 }
 
 .bd-navigator-drawer .bd-navigator-quick-actions button {
-  min-height: 40px;
-  padding: var(--bd-space-2);
+  min-height: 32px;
+  padding: var(--bd-space-1) var(--bd-space-2);
   border-color: transparent;
   border-radius: var(--bd-radius-lg);
   background: var(--bd-tag-bg);

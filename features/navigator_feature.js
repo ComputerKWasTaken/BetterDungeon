@@ -545,7 +545,7 @@ class NavigatorFeature {
     empty.className = 'bd-navigator-empty';
     empty.innerHTML = `
       <span class="bd-navigator-empty-icon icon-telescope" aria-hidden="true"></span>
-      <p class="bd-navigator-welcome"><strong>I'm Navigator.</strong> I'm an AI agent designed to help you improve and modify your adventures. Let's get started.</p>
+      <p class="bd-navigator-welcome"><strong>I'm Navigator.</strong> I help you improve and modify your adventures. Let's get started.</p>
       <div class="bd-navigator-quick-actions" role="group" aria-label="Suggested prompts">
         <button type="button" data-prompt="Review my Plot Components and suggest the most important improvements.">Review my plot</button>
         <button type="button" data-prompt="Review my AI Instructions and propose a clearer, more effective version.">Improve AI Instructions</button>
