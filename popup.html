@@ -16,7 +16,7 @@
       <img src="icons/icon48.png" alt="" class="header-logo">
       <div class="header-title">
         <span class="header-name">BetterDungeon</span>
-        <span class="header-version"><span id="app-version">v2.1.2</span> <span class="header-badge pc" id="platform-badge">PC</span></span>
+        <span class="header-version"><span id="app-version">v2.1.3</span> <span class="header-badge pc" id="platform-badge">PC</span></span>
       </div>
     </div>
     <div class="header-actions">
@@ -83,7 +83,7 @@
             <span class="whats-new-compact-icon icon-sparkles"></span>
             <span class="whats-new-compact-text">
               <strong id="whats-new-title">What's New</strong>
-              <span class="whats-new-compact-summary">Bug-fix release &middot; Navigator’s new drawer &amp; Character Presets restored</span>
+              <span class="whats-new-compact-summary">Leaner Navigator &middot; Routines made clear</span>
             </span>
           </span>
           <span class="whats-new-compact-right">
@@ -93,8 +93,11 @@
         </button>
         <div class="whats-new-expandable" id="whats-new-expandable" aria-hidden="true">
           <div class="whats-new-version-tabs" role="tablist" aria-label="Release notes versions">
-            <button class="whats-new-version-tab active" id="whats-new-tab-212" type="button" role="tab" aria-selected="true" aria-controls="whats-new-release-212" data-whats-new-version="2.1.2" data-whats-new-summary="Bug-fix release · Navigator’s new drawer &amp; Character Presets restored">
-              v2.1.2 <span>Current</span>
+            <button class="whats-new-version-tab active" id="whats-new-tab-213" type="button" role="tab" aria-selected="true" aria-controls="whats-new-release-213" data-whats-new-version="2.1.3" data-whats-new-summary="Leaner Navigator &middot; Routines made clear">
+              v2.1.3 <span>Current</span>
+            </button>
+            <button class="whats-new-version-tab" id="whats-new-tab-212" type="button" role="tab" aria-selected="false" aria-controls="whats-new-release-212" data-whats-new-version="2.1.2" data-whats-new-summary="Bug-fix release · Navigator’s new drawer &amp; Character Presets restored" tabindex="-1">
+              v2.1.2
             </button>
             <button class="whats-new-version-tab" id="whats-new-tab-211" type="button" role="tab" aria-selected="false" aria-controls="whats-new-release-211" data-whats-new-version="2.1.1" data-whats-new-summary="Fixes &amp; refinements · Contact &amp; feedback" tabindex="-1">
               v2.1.1
@@ -111,7 +114,48 @@
           </div>
 
           <div class="whats-new-release-panels">
-            <section class="whats-new-release" id="whats-new-release-212" role="tabpanel" aria-labelledby="whats-new-tab-212" data-whats-new-panel="2.1.2">
+            <section class="whats-new-release" id="whats-new-release-213" role="tabpanel" aria-labelledby="whats-new-tab-213" data-whats-new-panel="2.1.3">
+              <div class="whats-new-release-hero">
+                <span class="whats-new-release-icon icon-sparkles" aria-hidden="true"></span>
+                <div>
+                  <span class="whats-new-eyebrow">Feature update</span>
+                  <h3>A leaner, clearer Navigator</h3>
+                  <p>v2.1.3 cuts the context Navigator sends each turn and rebuilds Routines around understanding them at a glance.</p>
+                </div>
+              </div>
+              <div class="whats-new-highlight-list">
+                <article class="whats-new-highlight">
+                  <span class="whats-new-highlight-icon whats-new-highlight-icon-navigator icon-telescope" aria-hidden="true"></span>
+                  <div>
+                    <h4>Context that fits</h4>
+                    <p>Navigator used to send as much of your adventure as it could on every turn. A new Context size slider in Settings (Efficient, Balanced, Generous) caps what it sends, so smaller plans stop running out of room.</p>
+                  </div>
+                </article>
+                <article class="whats-new-highlight">
+                  <span class="whats-new-highlight-icon whats-new-highlight-icon-navigator icon-bot" aria-hidden="true"></span>
+                  <div>
+                    <h4>Routines explain themselves</h4>
+                    <p>Example Routines now say what they do in plain words. Every Routine shows its last and next run and has a Run now button, Activity lives inside the Routines tab, and a Set up a Routine starter in Chat helps you create your first one.</p>
+                  </div>
+                </article>
+                <article class="whats-new-highlight">
+                  <span class="whats-new-highlight-icon whats-new-highlight-icon-navigator icon-sliders-horizontal" aria-hidden="true"></span>
+                  <div>
+                    <h4>Settings has its own page</h4>
+                    <p>Navigator Settings used to unfold over the chat and push the page around. It now opens as its own view.</p>
+                  </div>
+                </article>
+                <article class="whats-new-highlight">
+                  <span class="whats-new-highlight-icon whats-new-highlight-icon-input icon-gamepad-2" aria-hidden="true"></span>
+                  <div>
+                    <h4>Input mode colors restored</h4>
+                    <p>AI Dungeon's interface update broke the colors for input modes and the Try and Command actions. Both are fixed.</p>
+                  </div>
+                </article>
+              </div>
+            </section>
+
+            <section class="whats-new-release" id="whats-new-release-212" role="tabpanel" aria-labelledby="whats-new-tab-212" data-whats-new-panel="2.1.2" hidden>
               <div class="whats-new-release-hero">
                 <span class="whats-new-release-icon icon-wrench" aria-hidden="true"></span>
                 <div>
