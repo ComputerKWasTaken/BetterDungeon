@@ -3554,14 +3554,6 @@ html[data-bd-form-factor="mobile"] .bd-routine-button { min-height: 40px; }
   display: none;
 }
 
-.bd-navigator-drawer .bd-navigator-settings-panel {
-  margin: var(--bd-space-3) var(--bd-navigator-gutter) 0;
-  padding: var(--bd-space-3);
-  border: 1px solid var(--bd-border-subtle);
-  border-radius: var(--bd-radius-xl);
-  background: var(--bd-tag-bg);
-}
-
 .bd-navigator-icon-btn[aria-expanded="true"] {
   background: var(--bd-accent-muted);
   color: var(--bd-accent-light);
@@ -3570,6 +3562,10 @@ html[data-bd-form-factor="mobile"] .bd-routine-button { min-height: 40px; }
 .bd-navigator-drawer .bd-navigator-settings-grid {
   max-width: none;
   gap: 0;
+  padding: var(--bd-space-3);
+  border: 1px solid var(--bd-border-subtle);
+  border-radius: var(--bd-radius-xl);
+  background: var(--bd-tag-bg);
 }
 
 .bd-navigator-drawer .bd-navigator-setting-control {
@@ -3622,14 +3618,6 @@ html[data-bd-form-factor="mobile"] .bd-routine-button { min-height: 40px; }
   font-size: 24px;
 }
 
-.bd-navigator-drawer.bd-navigator-secondary-open .bd-navigator-empty {
-  padding: var(--bd-space-3) 0;
-}
-
-.bd-navigator-drawer.bd-navigator-secondary-open .bd-navigator-quick-actions {
-  margin-top: 0;
-}
-
 .bd-navigator-drawer .bd-navigator-quick-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3652,7 +3640,9 @@ html[data-bd-form-factor="mobile"] .bd-routine-button { min-height: 40px; }
 }
 
 .bd-navigator-drawer .bd-navigator-inspection-panel,
-.bd-navigator-drawer .bd-navigator-inspection-header {
+.bd-navigator-drawer .bd-navigator-inspection-header,
+.bd-navigator-drawer .bd-navigator-settings-panel,
+.bd-navigator-drawer .bd-navigator-settings-header {
   background: transparent;
 }
 
@@ -3734,9 +3724,77 @@ html[data-bd-form-factor="mobile"] .bd-routine-button { min-height: 40px; }
 }
 
 .bd-navigator-settings-panel {
-  padding: var(--bd-space-3);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--bd-bg-secondary);
+}
+
+.bd-navigator-settings-panel[hidden] {
+  display: none;
+}
+
+.bd-navigator-settings-header {
+  display: flex;
+  align-items: center;
+  gap: var(--bd-space-3);
+  flex-shrink: 0;
+  padding: var(--bd-space-3) var(--bd-space-4);
   border-bottom: 1px solid var(--bd-border-subtle);
-  background: var(--bd-surface-raised);
+  background: var(--bd-bg-tertiary);
+}
+
+.bd-navigator-settings-header h3,
+.bd-navigator-settings-header p {
+  margin: 0;
+}
+
+.bd-navigator-settings-header h3 {
+  color: var(--bd-text-primary);
+  font-size: var(--bd-font-size-md);
+}
+
+.bd-navigator-settings-header p {
+  margin-top: 2px;
+  color: var(--bd-text-muted);
+  font-size: var(--bd-font-size-xs);
+}
+
+.bd-navigator-settings-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--bd-border-default);
+  border-radius: var(--bd-radius-lg);
+  background: var(--bd-surface);
+  color: var(--bd-text-secondary);
+  font: inherit;
+  font-size: var(--bd-font-size-xs);
+  cursor: pointer;
+}
+
+.bd-navigator-settings-back:hover {
+  border-color: var(--bd-border-accent);
+  color: var(--bd-text-primary);
+}
+
+.bd-navigator-settings-back:focus-visible {
+  outline: none;
+  box-shadow: var(--bd-input-focus-ring);
+}
+
+.bd-navigator-settings-content {
+  flex: 1;
+  min-height: 0;
+  padding: var(--bd-space-3) var(--bd-navigator-gutter);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--bd-border-default) transparent;
 }
 
 .bd-navigator-settings-grid {
@@ -3991,7 +4049,9 @@ html[data-bd-form-factor="mobile"] .bd-routine-button { min-height: 40px; }
 .bd-navigator-transcript[hidden],
 .bd-navigator-composer[hidden],
 .bd-navigator-drawer.bd-navigator-inspector-active .bd-navigator-transcript,
-.bd-navigator-drawer.bd-navigator-inspector-active .bd-navigator-composer {
+.bd-navigator-drawer.bd-navigator-inspector-active .bd-navigator-composer,
+.bd-navigator-drawer.bd-navigator-settings-active .bd-navigator-transcript,
+.bd-navigator-drawer.bd-navigator-settings-active .bd-navigator-composer {
   display: none;
 }
 

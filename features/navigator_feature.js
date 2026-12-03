@@ -31,6 +31,8 @@ class NavigatorFeature {
     this.stopBtn = null;
     this.emptyEl = null;
     this.settingsPanel = null;
+    this.settingsToggle = null;
+    this.settingsReturnFocus = null;
     this.inspectionPanel = null;
     this.inspectionToggle = null;
     this.inspectionReturnFocus = null;
@@ -92,6 +94,10 @@ class NavigatorFeature {
     }
     if (this.inspectionPanel && !this.inspectionPanel.hidden) {
       this.setInspectorOpen(false, { focus: false });
+      return true;
+    }
+    if (this.settingsPanel && !this.settingsPanel.hidden) {
+      this.setSettingsOpen(false, { focus: false });
       return true;
     }
     this.closeDrawer();
@@ -398,6 +404,8 @@ class NavigatorFeature {
     this.stopBtn = null;
     this.emptyEl = null;
     this.settingsPanel = null;
+    this.settingsToggle = null;
+    this.settingsReturnFocus = null;
     this.inspectionPanel = null;
     this.inspectionToggle = null;
     this.inspectionReturnFocus = null;
@@ -447,8 +455,19 @@ class NavigatorFeature {
     settings.className = 'bd-navigator-settings-panel';
     settings.id = 'bd-navigator-settings-panel';
     settings.hidden = true;
-    settings.setAttribute('aria-label', 'Navigator adventure settings');
+    settings.setAttribute('aria-labelledby', 'bd-navigator-settings-title');
     settings.innerHTML = `
+      <div class="bd-navigator-settings-header">
+        <button type="button" class="bd-navigator-settings-back" aria-label="Back to chat">
+          <span class="icon-arrow-left" aria-hidden="true"></span>
+          <span>Back to chat</span>
+        </button>
+        <div>
+          <h3 id="bd-navigator-settings-title">Settings</h3>
+          <p>Applies to this adventure</p>
+        </div>
+      </div>
+      <div class="bd-navigator-settings-content">
       <div class="bd-navigator-settings-grid">
         <label class="bd-navigator-setting-control bd-navigator-thinking-control">
           <span class="bd-navigator-setting-heading">
@@ -494,6 +513,7 @@ class NavigatorFeature {
             </label>
           </div>
         </fieldset>
+      </div>
       </div>
     `;
 
@@ -605,21 +625,16 @@ class NavigatorFeature {
     const inspectionToggle = header.querySelector('.bd-navigator-inspection');
     this.inspectionToggle = inspectionToggle;
     const settingsToggle = header.querySelector('.bd-navigator-settings');
+    this.settingsToggle = settingsToggle;
 
     inspectionToggle.addEventListener('click', () => {
       this.setInspectorOpen(inspection.hidden);
     });
     inspection.querySelector('.bd-navigator-inspection-back')?.addEventListener('click', () => this.setInspectorOpen(false));
+    settings.querySelector('.bd-navigator-settings-back')?.addEventListener('click', () => this.setSettingsOpen(false));
     header.querySelector('.bd-navigator-clear').addEventListener('click', () => this.handleClear());
     settingsToggle.addEventListener('click', () => {
-      this.setInspectorOpen(false, { focus: false });
-      settings.hidden = !settings.hidden;
-      drawer.classList.toggle('bd-navigator-secondary-open', !settings.hidden);
-      settingsToggle.setAttribute('aria-expanded', String(!settings.hidden));
-      if (!settings.hidden) {
-        this.renderNavigatorSettings();
-        this.session?.checkReady?.().then(() => this.renderNavigatorSettings());
-      }
+      this.setSettingsOpen(settings.hidden);
     });
     settings.querySelectorAll('[data-nav-setting]').forEach(control => {
       control.addEventListener('change', () => {
@@ -756,6 +771,37 @@ class NavigatorFeature {
     this.renderNavigatorSettings();
   }
 
+  setSettingsOpen(open, { focus = true } = {}) {
+    if (!this.settingsPanel || !this.transcriptEl || !this.composerEl) return;
+    const nextOpen = open === true;
+    if (nextOpen) {
+      this.settingsReturnFocus = document.activeElement;
+      this.setInspectorOpen(false, { focus: false });
+    }
+    this.settingsPanel.hidden = !nextOpen;
+    this.transcriptEl.hidden = nextOpen;
+    this.composerEl.hidden = nextOpen;
+    this.drawer?.classList.toggle('bd-navigator-settings-active', nextOpen);
+    this.settingsToggle?.setAttribute('aria-expanded', String(nextOpen));
+    if (this.settingsToggle) {
+      this.settingsToggle.title = nextOpen ? 'Back to chat' : 'Navigator settings';
+      this.settingsToggle.setAttribute('aria-label', nextOpen ? 'Back to chat' : 'Navigator settings');
+    }
+    if (nextOpen) {
+      this.renderNavigatorSettings();
+      this.session?.checkReady?.().then(() => this.renderNavigatorSettings());
+      if (focus) setTimeout(() => this.settingsPanel?.querySelector('.bd-navigator-settings-back')?.focus(), 0);
+    } else if (focus) {
+      const returnFocus = this.settingsReturnFocus;
+      this.settingsReturnFocus = null;
+      if (returnFocus?.isConnected && returnFocus !== this.settingsToggle) {
+        setTimeout(() => returnFocus.focus(), 0);
+      } else {
+        this.focusComposer(true);
+      }
+    }
+  }
+
   setInspectorOpen(open, { focus = true } = {}) {
     if (!this.inspectionPanel || !this.transcriptEl || !this.composerEl) return;
     const nextOpen = open === true;
@@ -771,8 +817,12 @@ class NavigatorFeature {
     }
     if (nextOpen) {
       if (this.settingsPanel) this.settingsPanel.hidden = true;
-      this.drawer?.classList.remove('bd-navigator-secondary-open');
-      this.drawer?.querySelector('.bd-navigator-settings')?.setAttribute('aria-expanded', 'false');
+      this.drawer?.classList.remove('bd-navigator-settings-active');
+      if (this.settingsToggle) {
+        this.settingsToggle.setAttribute('aria-expanded', 'false');
+        this.settingsToggle.title = 'Navigator settings';
+        this.settingsToggle.setAttribute('aria-label', 'Navigator settings');
+      }
       this.renderRequestInspection();
       if (focus) setTimeout(() => this.inspectionPanel?.querySelector('.bd-navigator-inspection-back')?.focus(), 0);
     } else if (focus) {
@@ -1067,6 +1117,7 @@ class NavigatorFeature {
   closeDrawer({ restoreFocus = false } = {}) {
     if (!this.drawer) return;
     this.setInspectorOpen(false, { focus: false });
+    this.setSettingsOpen(false, { focus: false });
     this.inputEl?.blur();
     this.inputComposing = false;
     this.isOpen = false;
@@ -1111,9 +1162,7 @@ class NavigatorFeature {
       return;
     }
     if (!this.settingsPanel.hidden) {
-      const toggle = this.drawer.querySelector('.bd-navigator-settings');
-      toggle.click();
-      toggle.focus();
+      this.setSettingsOpen(false);
       return;
     }
     this.closeDrawer({ restoreFocus: true });

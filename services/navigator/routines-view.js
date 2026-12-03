@@ -83,15 +83,14 @@
       this.editing = false;
       const feature = this.feature;
       feature.setInspectorOpen(false, { focus: false });
-      feature.settingsPanel.hidden = true;
-      feature.drawer.querySelector('.bd-navigator-settings')?.setAttribute('aria-expanded', 'false');
-      feature.drawer.classList.remove('bd-navigator-secondary-open');
+      feature.setSettingsOpen(false, { focus: false });
       this.panel.replaceChildren();
       this.panel.hidden = !['routines', 'activity'].includes(view);
       feature.drawer.dataset.routineView = view;
       feature.transcriptEl.hidden = this.panel.hidden === false;
       feature.composerEl.hidden = this.panel.hidden === false;
       feature.inspectionToggle.disabled = !this.panel.hidden;
+      feature.settingsToggle.disabled = !this.panel.hidden;
       this.threadLabel.hidden = view !== 'thread';
       for (const tab of this.nav.children) {
         tab.setAttribute('aria-current', String(tab.dataset.view === (view === 'thread' ? 'activity' : view)));
