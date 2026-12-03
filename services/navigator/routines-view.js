@@ -15,6 +15,7 @@
     node.addEventListener('click', fn);
     return node;
   };
+  const ACTIVITY_STATUS_LABELS = { approval: 'Approval needed', expired: 'Approval expired', complete: 'Complete', error: 'Needs attention', stopped: 'Stopped', interrupted: 'Interrupted', running: 'Working' };
 
   class NavigatorRoutinesView {
     constructor(feature) {
@@ -22,6 +23,7 @@
       this.runner = feature.routines;
       this.view = 'chat';
       this.renderVersion = 0;
+      this.rulesRenderVersion = 0;
       this.fileRequests = new Map();
       this.nav = feature.drawer.querySelector('.bd-navigator-primary-nav');
       if (!this.nav) throw new Error('Navigator view navigation could not be initialized. Reload the page and try again.');
@@ -97,7 +99,7 @@
       }
       try {
         if (view === 'chat') feature.selectSession(feature.chatSession);
-        else if (view === 'routines') this.renderRules();
+        else if (view === 'routines') await this.renderRules();
         else if (view === 'activity') await this.renderActivity(version);
         else if (view === 'thread') {
           const session = await this.runner.sessionFor(routineId);
@@ -127,26 +129,76 @@
       try { await operation(); } catch (error) { this.error(error); }
     }
 
-    renderRules() {
+    async renderRules() {
+      const version = ++this.rulesRenderVersion;
+      let activity = this.runner.activity;
+      try { activity = await this.runner.readActivity(); } catch { /* The in-memory activity still shows the latest known runs. */ }
+      if (version !== this.rulesRenderVersion || this.view !== 'routines' || this.editing) return;
       this.panel.replaceChildren();
-      this.panel.append(element('p', 'bd-routine-hint', 'When enabled, a Routine runs after its chosen number of completed actions. Ask Navigator in Chat to run any saved Routine whenever you want.'));
+      this.panel.append(element('p', 'bd-routine-hint', 'When enabled, a Routine runs on its own after its chosen number of completed actions. Use Run now on any Routine to run it immediately.'));
+      const changeMode = this.feature.session?.getSettings?.()?.changeMode;
+      if (changeMode === 'none') this.panel.append(element('p', 'bd-routine-hint', 'Navigator is set to No changes, so Routines can review but not change anything. You can change this in Settings.'));
+      else if (changeMode === 'proposed') this.panel.append(element('p', 'bd-routine-hint', 'Changes from Routines will be proposed for your approval first, as set in Settings.'));
       const actions = element('div', 'bd-routine-actions');
       actions.append(button('New Routine', () => this.editor()), button('Import', () => this.act(() => this.importFile())), button('Export', () => this.act(() => this.exportFile())));
       this.panel.append(actions);
+      if (this.runner.error) this.panel.append(element('p', 'bd-routine-error', this.runner.error));
+      if (!this.runner.rules.length) this.panel.append(element('p', 'bd-routine-hint', 'Create a Routine with instructions for Navigator.'));
+      for (const rule of this.runner.rules) {
+        const card = element('article', 'bd-routine-card');
+        const row = element('div', 'bd-routine-row');
+        const label = element('label', 'bd-routine-toggle');
+        const input = element('input');
+        input.type = 'checkbox';
+        input.checked = this.runner.isEnabled(rule);
+        input.setAttribute('aria-label', `Enable ${rule.name}`);
+        input.addEventListener('change', () => this.act(async () => {
+          input.disabled = true;
+          try { await this.runner.setRuleEnabled(rule, input.checked); this.renderRules(); }
+          finally { input.disabled = false; }
+        }));
+        label.append(input, element('strong', '', rule.name));
+        if (rule.summary) label.append(element('span', 'bd-routine-example-tag', 'Example'));
+        const runNow = button('Run now', () => {
+          try { this.runner.requestRun(rule.id); } catch (error) { this.error(error); }
+        });
+        runNow.classList.add('bd-routine-run-now');
+        row.append(label, runNow, button('Edit', () => this.editor(rule)));
+        const scopeText = this.runner.overrideMode
+          ? (this.runner.isEnabled(rule) !== rule.enabled ? `this adventure (shared: ${rule.enabled ? 'on' : 'off'})` : 'this adventure')
+          : 'every adventure';
+        card.append(row, element('p', 'bd-routine-hint', `Runs every ${rule.interval} action${rule.interval === 1 ? '' : 's'} · ${this.runner.isEnabled(rule) ? 'Enabled' : 'Off'} · ${scopeText}`));
+        const lastRun = activity.find(record => record.routineId === rule.id);
+        if (lastRun) {
+          const parts = ['Last run'];
+          if (lastRun.milestone) parts.push(`action ${lastRun.milestone}`);
+          if (lastRun.applied) parts.push(`${lastRun.applied} change${lastRun.applied === 1 ? '' : 's'} applied`);
+          parts.push(ACTIVITY_STATUS_LABELS[lastRun.status] || lastRun.status);
+          card.append(element('p', 'bd-routine-hint', parts.join(' · ')));
+        } else card.append(element('p', 'bd-routine-hint', 'Not run yet'));
+        const schedule = this.runner.scheduleInfo(rule);
+        if (schedule) {
+          const toGo = schedule.nextAt - schedule.count;
+          card.append(element('p', 'bd-routine-hint', `Next run at action ${schedule.nextAt} · ${toGo} action${toGo === 1 ? '' : 's'} to go`));
+        }
+        if (rule.interval <= 2) card.append(element('p', 'bd-routine-hint', 'Frequent runs can use substantial provider quota or paid usage.'));
+        card.append(element('p', 'bd-routine-preview', rule.summary || rule.instruction));
+        this.panel.append(card);
+      }
       const scope = element('fieldset', 'bd-routine-scope');
-      scope.append(element('legend', 'bd-navigator-sr-only', 'Enabled switches'));
+      scope.append(element('legend', 'bd-navigator-sr-only', 'On/off applies to'));
       const heading = element('div', 'bd-routine-scope-heading');
       heading.append(
-        element('span', '', 'Enabled switches'),
+        element('span', '', 'On/off applies to'),
         element('span', 'bd-routine-scope-value', this.runner.overrideMode ? 'This adventure' : 'Every adventure')
       );
       scope.append(heading);
       const group = element('div', 'bd-routine-scope-toggle');
       group.setAttribute('role', 'radiogroup');
-      group.setAttribute('aria-label', 'Which adventures the Enabled switches apply to');
+      group.setAttribute('aria-label', 'Which adventures the on/off switches apply to');
       for (const [value, text, title] of [
-        ['shared', 'Every adventure', 'Share the Enabled switches across every adventure on this device'],
-        ['adventure', 'This adventure', 'Give only this adventure its own Enabled switches']
+        ['shared', 'Every adventure', 'Share the on/off switches across every adventure on this device'],
+        ['adventure', 'This adventure', 'Give only this adventure its own on/off switches']
       ]) {
         const option = element('label', 'bd-routine-scope-option');
         option.title = title;
@@ -167,35 +219,9 @@
         group.append(option);
       }
       scope.append(group, element('p', 'bd-routine-hint', this.runner.overrideMode
-        ? 'Toggling a Routine below changes only this adventure; other adventures keep the shared switches.'
-        : 'Toggling a Routine below changes it in every adventure on this device.'));
+        ? 'This adventure has its own on/off switches. Toggling a Routine here changes only this adventure; its name, instructions, and interval stay shared.'
+        : 'Turning a Routine on or off applies in every adventure on this device.'));
       this.panel.append(scope);
-      if (this.runner.error) this.panel.append(element('p', 'bd-routine-error', this.runner.error));
-      if (!this.runner.rules.length) this.panel.append(element('p', 'bd-routine-hint', 'Create a Routine with instructions for Navigator.'));
-      for (const rule of this.runner.rules) {
-        const card = element('article', 'bd-routine-card');
-        const row = element('div', 'bd-routine-row');
-        const label = element('label', 'bd-routine-toggle');
-        const input = element('input');
-        input.type = 'checkbox';
-        input.checked = this.runner.isEnabled(rule);
-        input.setAttribute('aria-label', `Enable ${rule.name}`);
-        input.addEventListener('change', () => this.act(async () => {
-          input.disabled = true;
-          try { await this.runner.setRuleEnabled(rule, input.checked); this.renderRules(); }
-          finally { input.disabled = false; }
-        }));
-        label.append(input, element('strong', '', rule.name));
-        row.append(label, button('Edit', () => this.editor(rule)));
-        const scopeText = this.runner.overrideMode
-          ? (this.runner.isEnabled(rule) !== rule.enabled ? `this adventure (shared: ${rule.enabled ? 'on' : 'off'})` : 'this adventure')
-          : 'every adventure';
-        card.append(row, element('p', 'bd-routine-hint', `Runs every ${rule.interval} action${rule.interval === 1 ? '' : 's'} · ${this.runner.isEnabled(rule) ? 'Enabled' : 'Off'} · ${scopeText}`));
-        if (rule.interval <= 2) card.append(element('p', 'bd-routine-hint', 'Frequent runs can use substantial provider quota or paid usage.'));
-        const preview = element('p', 'bd-routine-preview', rule.instruction);
-        card.append(preview);
-        this.panel.append(card);
-      }
     }
 
     editor(existing = null) {
@@ -213,8 +239,10 @@
         return input;
       };
       const name = field('Name', 'input', rule.name, 80);
+      this.panel.append(element('p', 'bd-routine-hint', 'Plain words are fine — say what Navigator should check, what it may change, and when it should leave things alone. The Example routines show the pattern.'));
       const instruction = field('Instructions for Navigator', 'textarea', rule.instruction, 7000);
       instruction.rows = 8;
+      instruction.placeholder = 'Example: Review the recent story and the current Story Cards. Read what already exists before changing anything. Update only what has clearly changed, and make no change when none is needed. Briefly report what you changed, or why no change was needed.';
       const intervalField = element('label', 'bd-routine-field');
       const intervalLabel = element('span', '', 'Run every');
       const intervalWrap = element('span', 'bd-routine-interval');
@@ -225,6 +253,7 @@
       intervalWrap.append(interval, element('span', '', 'actions'));
       intervalField.append(intervalLabel, intervalWrap);
       this.panel.append(intervalField);
+      this.panel.append(element('p', 'bd-routine-hint', 'Counts every story entry — yours and the AI’s, including Continue and Retry — so every 5 actions is about every 2–3 turns of play. Runs at actions 5, 10, 15… and never catches up for time away: enabling starts counting toward the next run point.'));
       const enabled = element('input'); enabled.type = 'checkbox';
       enabled.checked = existing ? this.runner.isEnabled(rule) : rule.enabled;
       const toggle = element('label', 'bd-routine-toggle');
@@ -260,8 +289,7 @@
         const card = element('article', 'bd-routine-card');
         const row = element('div', 'bd-routine-row');
         row.append(element('strong', '', record.name), button('Open', () => this.show('thread', record.routineId, record.id)));
-        const labels = { approval: 'Approval needed', expired: 'Approval expired', complete: 'Complete', error: 'Needs attention', stopped: 'Stopped', interrupted: 'Interrupted', running: 'Working' };
-        card.append(row, element('p', 'bd-routine-hint', `${labels[record.status] || record.status} · ${record.kind === 'requested' ? 'Requested in Chat' : record.milestone ? `Action ${record.milestone}` : 'Follow-up'} · ${new Date(record.startedAt).toLocaleString()}`));
+        card.append(row, element('p', 'bd-routine-hint', `${ACTIVITY_STATUS_LABELS[record.status] || record.status} · ${record.kind === 'requested' ? 'Requested in Chat' : record.milestone ? `Scheduled · action ${record.milestone}` : 'Follow-up reply'} · ${new Date(record.startedAt).toLocaleString()}`));
         if (record.applied) card.append(element('p', 'bd-routine-hint', `${record.applied} change${record.applied === 1 ? '' : 's'} applied`));
         if (record.summary) card.append(element('p', 'bd-routine-preview', record.summary));
         if (record.status === 'expired') card.append(element('p', 'bd-routine-hint', 'The page reloaded before review. Open the conversation and ask Navigator for a fresh proposal.'));
@@ -364,7 +392,7 @@
       });
       if (text === null || this.destroyed) return;
       await this.runner.importRules(text);
-      this.show('routines');
+      await this.show('routines');
       this.panel.prepend(element('p', 'bd-routine-hint', 'Imported as new, disabled copies. Review each Routine before enabling it.'));
     }
 

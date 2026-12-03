@@ -3221,6 +3221,15 @@ html[data-bd-form-factor="desktop"] .bd-widget-module-controls {
 .bd-routine-row { justify-content: space-between; }
 .bd-routine-toggle { min-width: 0; cursor: pointer; }
 .bd-routine-toggle strong { overflow-wrap: anywhere; }
+.bd-routine-example-tag {
+  padding: 0 var(--bd-space-2);
+  border: 1px solid var(--bd-border-subtle);
+  border-radius: var(--bd-radius-xl);
+  color: var(--bd-text-secondary);
+  font-size: var(--bd-font-size-xs);
+  white-space: nowrap;
+}
+.bd-routine-run-now { margin-left: auto; }
 /* AI Dungeon resets native form controls, including checkbox appearance and
    dimensions. Restore these explicitly inside our own controls. */
 .bd-routine-toggle input[type="checkbox"] {

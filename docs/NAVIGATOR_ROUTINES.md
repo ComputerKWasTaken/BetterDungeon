@@ -11,9 +11,9 @@ any billing still apply; frequent scheduled Routines can consume substantial
 usage.
 
 By default the Enabled switches are shared by every adventure on this device:
-turning a Routine on or off in one adventure applies everywhere. Turn on
-**This adventure uses its own switches** at the top of Routines to give the
-current adventure independent switches. Entering copies the shared states, so
+turning a Routine on or off in one adventure applies everywhere. Choose
+**This adventure** under **On/off applies to** at the bottom of Routines to
+give the current adventure independent switches. Entering copies the shared states, so
 nothing changes until you toggle a Routine there; from then on only that
 adventure's switches apply to it, and later shared changes do not leak in.
 Switching back to shared discards the adventure's switches. Routines
