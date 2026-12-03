@@ -11,9 +11,9 @@ any billing still apply; frequent scheduled Routines can consume substantial
 usage.
 
 By default the Enabled switches are shared by every adventure on this device:
-turning a Routine on or off in one adventure applies everywhere. Turn on
-**This adventure uses its own switches** at the top of Routines to give the
-current adventure independent switches. Entering copies the shared states, so
+turning a Routine on or off in one adventure applies everywhere. Choose
+**This adventure** under **On/off applies to** at the bottom of Routines to
+give the current adventure independent switches. Entering copies the shared states, so
 nothing changes until you toggle a Routine there; from then on only that
 adventure's switches apply to it, and later shared changes do not leak in.
 Switching back to shared discards the adventure's switches. Routines
@@ -78,11 +78,12 @@ waiting runs and prevents new triggers, but lets its current run finish.
 ## Review and guidance
 
 The gameplay status chip shows current work and provides Stop. A brief notice
-links to applied changes, required approvals, or errors. **Activity** lists
-Routine runs for the current adventure. Open one to review its transcript and
-change cards, then reply to guide that Routine with fresh adventure context.
+links to applied changes, required approvals, or errors. The **Activity**
+switch inside **Routines** lists runs for the current adventure. Open one to
+review its transcript and change cards, then reply to guide that Routine with
+fresh adventure context.
 Each Routine has a separate conversation in each adventure; normal Chat remains
-separate. Player-requested runs appear in the same Activity view and use that
+separate. Player-requested runs appear in the same Activity list and use that
 Routine’s conversation. Asking for a run does not enable its automatic trigger.
 
 Routines inherit the adventure's Navigator provider, thinking setting, and

@@ -20,6 +20,29 @@
     historyFloorActions: 10,
     degradedPrimerMinimum: 256,
   });
+  const TIERS = Object.freeze({
+    efficient: Object.freeze({
+      snapshotCap: 24000,
+      history: Object.freeze({ chars: 6000, maxActions: 10 }),
+      plot: 6000,
+      memory: Object.freeze({ chars: 3000, maxEntries: 15 }),
+      cards: Object.freeze({ chars: 3000, maxRows: 40 }),
+    }),
+    balanced: Object.freeze({
+      snapshotCap: 46000,
+      history: Object.freeze({ chars: 12000, maxActions: 25 }),
+      plot: 12000,
+      memory: Object.freeze({ chars: 6000, maxEntries: 30 }),
+      cards: Object.freeze({ chars: 6000, maxRows: 80 }),
+    }),
+    generous: Object.freeze({
+      snapshotCap: 96000,
+      history: Object.freeze({ chars: 20000, maxActions: 50 }),
+      plot: 24000,
+      memory: Object.freeze({ chars: 12000, maxEntries: 60 }),
+      cards: Object.freeze({ chars: 16000, maxRows: 150 }),
+    }),
+  });
   const TRUNCATION_MARKER = '\n[truncated to Navigator context budget]';
   const CLOSING_MARKER = '=== END CURRENT ADVENTURE SNAPSHOT ===';
   const SECTION_SEPARATORS = Object.freeze({
@@ -77,7 +100,7 @@
     return { text: `${prefix}${body.text}`, truncated: body.truncated };
   }
 
-  function buildRecentActions(actions, budget) {
+  function buildRecentActions(actions, budget, maxActions = TIERS.generous.history.maxActions) {
     const rendered = actions.map(action => ({ action, ...renderAction(action) }));
     const floor = rendered.slice(-BUDGETS.historyFloorActions);
     const older = rendered.slice(0, Math.max(0, rendered.length - floor.length));
@@ -93,7 +116,7 @@
       return clipped.text.length >= remaining;
     };
     for (let index = floor.length - 1; index >= 0 && !add(floor[index]); index -= 1) {}
-    for (let index = older.length - 1; index >= 0 && used < budget && !add(older[index]); index -= 1) {}
+    for (let index = older.length - 1; index >= 0 && used < budget && selected.length < maxActions && !add(older[index]); index -= 1) {}
     const output = selected.length
       ? selected.map(item => item.text).join(SECTION_SEPARATORS.history)
       : '(No live story actions are available in the current page cache.)';
@@ -119,7 +142,7 @@
     return `${oneLine(card.id, '?')} | ${oneLine(card.type, 'other')} | ${oneLine(title.text)}`;
   }
 
-  function buildStoryCardDirectory(cards, budget, source) {
+  function buildStoryCardDirectory(cards, budget, source, maxRows = TIERS.generous.cards.maxRows) {
     const rows = cards.slice().sort((left, right) => (
       left.type.localeCompare(right.type, 'en', { sensitivity: 'base' }) ||
       left.title.localeCompare(right.title, 'en', { sensitivity: 'base' }) ||
@@ -128,6 +151,7 @@
     const selected = [];
     let used = 0;
     for (const row of rows) {
+      if (selected.length >= maxRows) break;
       const separator = selected.length ? SECTION_SEPARATORS.cards.length : 0;
       if (used + separator + row.length > budget) break;
       selected.push(row);
@@ -167,9 +191,10 @@
   function distributePlotBudget(fields, budget) {
     const overhead = fields.reduce((sum, field) => sum + field.label.length + 2, 0) + 6;
     const capacity = Math.max(0, budget - overhead);
+    const share = Math.floor(capacity / fields.length);
     const allocations = fields.map(field => Math.min(
       field.available ? field.source.length || 8 : '(unavailable)'.length,
-      BUDGETS.plotFieldFloor
+      Math.max(BUDGETS.plotFieldFloor, share)
     ));
     let total = allocations.reduce((sum, value) => sum + value, 0);
     while (total > capacity) {
@@ -177,40 +202,6 @@
       if (index < 0) break;
       allocations[index] -= 1;
       total -= 1;
-    }
-    let spare = Math.max(0, capacity - total);
-    for (const [index, field] of fields.entries()) {
-      const sourceLength = field.available ? field.source.length || 8 : '(unavailable)'.length;
-      field.remainingNeed = Math.max(0, sourceLength - allocations[index]);
-    }
-    while (spare > 0) {
-      const totalNeed = fields.reduce((sum, field, index) => (
-        sum + Math.max(0, field.remainingNeed)
-      ), 0);
-      if (!totalNeed) break;
-      const shares = fields.map(field => (
-        Math.min(field.remainingNeed, Math.floor(spare * field.remainingNeed / totalNeed))
-      ));
-      let distributed = shares.reduce((sum, share) => sum + share, 0);
-      const remainders = fields.map((field, index) => ({
-        index,
-        remainder: field.remainingNeed
-          ? (spare * field.remainingNeed / totalNeed) - shares[index]
-          : -1,
-      })).sort((left, right) => right.remainder - left.remainder);
-      for (const item of remainders) {
-        if (distributed >= spare) break;
-        if (shares[item.index] < fields[item.index].remainingNeed) {
-          shares[item.index] += 1;
-          distributed += 1;
-        }
-      }
-      if (!distributed) break;
-      for (const [index, share] of shares.entries()) {
-        allocations[index] += share;
-        fields[index].remainingNeed -= share;
-      }
-      spare -= distributed;
     }
     return allocations;
   }
@@ -294,7 +285,7 @@
     return stringValue(value);
   }
 
-  function buildMemoryBank(values, budget, available) {
+  function buildMemoryBank(values, budget, available, maxEntries = TIERS.generous.memory.maxEntries) {
     if (!available) {
       return {
         text: '(Memory Bank is unavailable from the current GraphQL fallback reader.)',
@@ -309,16 +300,18 @@
         prefixChars: `[Memory ${index + 1}] `.length,
       };
     });
-    const selected = [];
+    const eligible = rows.length > maxEntries ? rows.slice(rows.length - maxEntries) : rows;
+    const picked = [];
     let used = 0;
-    for (const row of rows) {
-      const separator = selected.length ? SECTION_SEPARATORS.memory.length : 0;
+    for (let index = eligible.length - 1; index >= 0; index -= 1) {
+      const row = eligible[index];
+      const separator = picked.length ? SECTION_SEPARATORS.memory.length : 0;
       if (used + separator + row.text.length <= budget) {
-        selected.push(row);
+        picked.push(row);
         used += separator + row.text.length;
-      } else if (!selected.length && budget > 0) {
+      } else if (!picked.length && budget > 0) {
         const clipped = truncate(row.text, budget);
-        selected.push({
+        picked.push({
           text: clipped.text,
           contentChars: Math.min(row.contentChars, Math.max(0, clipped.text.length - row.prefixChars)),
           prefixChars: row.prefixChars,
@@ -328,6 +321,7 @@
         break;
       }
     }
+    const selected = picked.reverse();
     const output = selected.length
       ? selected.map(row => row.text).join(SECTION_SEPARATORS.memory)
       : '(No Memory Bank entries are available.)';
@@ -363,41 +357,12 @@
     return allocation[key] >= ceiling ? 'section ceiling' : 'total budget';
   }
 
-  function dynamicSectionCeilings(pool, sources) {
-    const keys = ['history', 'memory', 'cards'];
-    const floors = {
-      history: BUDGETS.historyCeiling,
-      memory: BUDGETS.memoryBankCeiling,
-      cards: BUDGETS.cardDirectoryCeiling,
+  function dynamicSectionCeilings(pool, sources, caps) {
+    return {
+      history: Math.min(sources.history, caps.history),
+      memory: Math.min(sources.memory, caps.memory),
+      cards: Math.min(sources.cards, caps.cards),
     };
-    const ratios = { history: 0.5, memory: 0.25, cards: 0.25 };
-    const ceilings = {};
-    for (const key of keys) ceilings[key] = Math.min(sources[key], floors[key]);
-    let remaining = Math.max(0, pool - keys.reduce((sum, key) => sum + ceilings[key], 0));
-    while (remaining > 0) {
-      const available = keys.filter(key => ceilings[key] < sources[key]);
-      if (!available.length) break;
-      const weight = available.reduce((sum, key) => sum + ratios[key], 0);
-      let distributed = 0;
-      for (const key of available) {
-        const share = Math.min(
-          sources[key] - ceilings[key],
-          Math.floor(remaining * ratios[key] / weight)
-        );
-        if (share > 0) {
-          ceilings[key] += share;
-          distributed += share;
-        }
-      }
-      if (!distributed) {
-        const key = available[0];
-        const share = Math.min(sources[key] - ceilings[key], remaining);
-        ceilings[key] += share;
-        distributed = share;
-      }
-      remaining -= distributed;
-    }
-    return ceilings;
   }
 
   function droppedMeta(sourceMeta, budget, reason = 'total budget') {
@@ -586,7 +551,9 @@
 
     async build(options = {}) {
       const signal = options.signal || null;
-      const maxChars = Number.isFinite(options.maxChars) ? Math.max(0, options.maxChars) : BUDGETS.systemInstruction;
+      const tier = TIERS[options.contextTier] || TIERS.balanced;
+      const requestedMaxChars = Number.isFinite(options.maxChars) ? Math.max(0, options.maxChars) : BUDGETS.systemInstruction;
+      const maxChars = Math.min(requestedMaxChars, tier.snapshotCap);
       const ws = window.Ultrascripts?.ws || null;
       const resolvedShortId = this.shortId || ws?.getAdventureShortId?.() || null;
       const reader = window.BetterDungeonAdventureRead;
@@ -638,21 +605,21 @@
 
       const rawPlot = buildPlotComponents(adventure, provenance.plot || {}, BUDGETS.plotComponentsCeiling);
       const rawSourceBudget = Math.max(0, maxChars);
-      const rawCards = buildStoryCardDirectory(cards, rawSourceBudget, cardSource);
-      const rawHistory = buildRecentActions(actions, rawSourceBudget);
-      const rawMemory = buildMemoryBank(memoryBank || [], rawSourceBudget, memoryBank !== null);
+      const rawCards = buildStoryCardDirectory(cards, rawSourceBudget, cardSource, Number.MAX_SAFE_INTEGER);
+      const rawHistory = buildRecentActions(actions, rawSourceBudget, Number.MAX_SAFE_INTEGER);
+      const rawMemory = buildMemoryBank(memoryBank || [], rawSourceBudget, memoryBank !== null, Number.MAX_SAFE_INTEGER);
       const historyFloor = buildRecentActions(actions.slice(-BUDGETS.historyFloorActions), BUDGETS.historyCeiling).text.length;
       const capturedAtIso = new Date().toISOString();
       const fixedReserve = primer.length + identity.text.length +
-        rawPlot.text.length + BUDGETS.unmeasuredFramingReserve;
+        Math.min(rawPlot.text.length, tier.plot) + BUDGETS.unmeasuredFramingReserve;
       const pool = Math.max(0, maxChars - fixedReserve);
       const sectionCeilings = dynamicSectionCeilings(pool, {
         history: rawHistory.meta.sourceChars,
         memory: rawMemory.meta.sourceChars,
         cards: rawCards.meta.sourceChars,
-      });
+      }, { history: tier.history.chars, memory: tier.memory.chars, cards: tier.cards.chars });
       const allocation = {
-        plot: Math.min(rawPlot.text.length, BUDGETS.plotComponentsCeiling),
+        plot: Math.min(rawPlot.text.length, tier.plot),
         cards: Math.min(rawCards.meta.sourceChars, sectionCeilings.cards),
         history: Math.min(rawHistory.meta.sourceChars, Math.max(historyFloor, sectionCeilings.history)),
         memory: Math.min(rawMemory.meta.sourceChars, sectionCeilings.memory),
@@ -673,15 +640,15 @@
 
       for (let attempt = 0; attempt < 5; attempt += 1) {
         finalPlot = buildPlotComponents(adventure, provenance.plot || {}, allocation.plot);
-        finalHistory = buildRecentActions(actions, allocation.history);
-        finalMemory = buildMemoryBank(memoryBank || [], allocation.memory, memoryBank !== null);
-        finalCards = buildStoryCardDirectory(cards, allocation.cards, cardSource);
+        finalHistory = buildRecentActions(actions, allocation.history, tier.history.maxActions);
+        finalMemory = buildMemoryBank(memoryBank || [], allocation.memory, memoryBank !== null, tier.memory.maxEntries);
+        finalCards = buildStoryCardDirectory(cards, allocation.cards, cardSource, tier.cards.maxRows);
         const sectionReasons = {
           plot: sectionReason(
             'plot',
             finalPlot.meta,
             allocation,
-            BUDGETS.plotComponentsCeiling,
+            tier.plot,
             reasons
           ),
           history: sectionReason(
@@ -988,6 +955,7 @@
   }
 
   NavigatorContext.BUDGETS = BUDGETS;
+  NavigatorContext.TIERS = TIERS;
   window.NavigatorContext = NavigatorContext;
   if (typeof module !== 'undefined' && module.exports) module.exports = NavigatorContext;
 })();

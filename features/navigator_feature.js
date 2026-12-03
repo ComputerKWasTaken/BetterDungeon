@@ -31,6 +31,8 @@ class NavigatorFeature {
     this.stopBtn = null;
     this.emptyEl = null;
     this.settingsPanel = null;
+    this.settingsToggle = null;
+    this.settingsReturnFocus = null;
     this.inspectionPanel = null;
     this.inspectionToggle = null;
     this.inspectionReturnFocus = null;
@@ -92,6 +94,10 @@ class NavigatorFeature {
     }
     if (this.inspectionPanel && !this.inspectionPanel.hidden) {
       this.setInspectorOpen(false, { focus: false });
+      return true;
+    }
+    if (this.settingsPanel && !this.settingsPanel.hidden) {
+      this.setSettingsOpen(false, { focus: false });
       return true;
     }
     this.closeDrawer();
@@ -398,6 +404,8 @@ class NavigatorFeature {
     this.stopBtn = null;
     this.emptyEl = null;
     this.settingsPanel = null;
+    this.settingsToggle = null;
+    this.settingsReturnFocus = null;
     this.inspectionPanel = null;
     this.inspectionToggle = null;
     this.inspectionReturnFocus = null;
@@ -447,8 +455,19 @@ class NavigatorFeature {
     settings.className = 'bd-navigator-settings-panel';
     settings.id = 'bd-navigator-settings-panel';
     settings.hidden = true;
-    settings.setAttribute('aria-label', 'Navigator adventure settings');
+    settings.setAttribute('aria-labelledby', 'bd-navigator-settings-title');
     settings.innerHTML = `
+      <div class="bd-navigator-settings-header">
+        <button type="button" class="bd-navigator-settings-back" aria-label="Back to chat">
+          <span class="icon-arrow-left" aria-hidden="true"></span>
+          <span>Back to chat</span>
+        </button>
+        <div>
+          <h3 id="bd-navigator-settings-title">Settings</h3>
+          <p>Applies to this adventure</p>
+        </div>
+      </div>
+      <div class="bd-navigator-settings-content">
       <div class="bd-navigator-settings-grid">
         <label class="bd-navigator-setting-control bd-navigator-thinking-control">
           <span class="bd-navigator-setting-heading">
@@ -456,6 +475,13 @@ class NavigatorFeature {
             <span class="bd-navigator-thinking-value" aria-live="polite"></span>
           </span>
           <input type="range" min="0" max="0" step="1" value="0" data-nav-setting="thinkingLevel" aria-label="Thinking level">
+        </label>
+        <label class="bd-navigator-setting-control bd-navigator-context-control">
+          <span class="bd-navigator-setting-heading">
+            <span>Context size</span>
+            <span class="bd-navigator-context-value" aria-live="polite"></span>
+          </span>
+          <input type="range" min="0" max="2" step="1" value="1" data-nav-setting="contextSize" aria-label="Context size">
         </label>
         <fieldset class="bd-navigator-setting-control bd-navigator-change-control">
           <legend class="bd-navigator-sr-only">Changes</legend>
@@ -488,6 +514,7 @@ class NavigatorFeature {
           </div>
         </fieldset>
       </div>
+      </div>
     `;
 
     const inspection = document.createElement('section');
@@ -518,12 +545,13 @@ class NavigatorFeature {
     empty.className = 'bd-navigator-empty';
     empty.innerHTML = `
       <span class="bd-navigator-empty-icon icon-telescope" aria-hidden="true"></span>
-      <p class="bd-navigator-welcome"><strong>I'm Navigator.</strong> I'm an AI agent designed to help you improve and modify your adventures. Let's get started.</p>
+      <p class="bd-navigator-welcome"><strong>I'm Navigator.</strong> I help you improve and modify your adventures. Let's get started.</p>
       <div class="bd-navigator-quick-actions" role="group" aria-label="Suggested prompts">
         <button type="button" data-prompt="Review my Plot Components and suggest the most important improvements.">Review my plot</button>
         <button type="button" data-prompt="Review my AI Instructions and propose a clearer, more effective version.">Improve AI Instructions</button>
         <button type="button" data-prompt="Check my Story Cards for gaps, contradictions, or weak entries.">Check Story Cards</button>
         <button type="button" data-prompt="Use the recent story and adventure context to suggest what should happen next.">Brainstorm next steps</button>
+        <button type="button" class="bd-navigator-quick-action-wide" data-prompt="Help me set up a Routine. Ask me what I want it to do and how often it should run, then propose one for me to approve.">Set up a Routine</button>
       </div>
     `;
     transcript.appendChild(empty);
@@ -598,21 +626,16 @@ class NavigatorFeature {
     const inspectionToggle = header.querySelector('.bd-navigator-inspection');
     this.inspectionToggle = inspectionToggle;
     const settingsToggle = header.querySelector('.bd-navigator-settings');
+    this.settingsToggle = settingsToggle;
 
     inspectionToggle.addEventListener('click', () => {
       this.setInspectorOpen(inspection.hidden);
     });
     inspection.querySelector('.bd-navigator-inspection-back')?.addEventListener('click', () => this.setInspectorOpen(false));
+    settings.querySelector('.bd-navigator-settings-back')?.addEventListener('click', () => this.setSettingsOpen(false));
     header.querySelector('.bd-navigator-clear').addEventListener('click', () => this.handleClear());
     settingsToggle.addEventListener('click', () => {
-      this.setInspectorOpen(false, { focus: false });
-      settings.hidden = !settings.hidden;
-      drawer.classList.toggle('bd-navigator-secondary-open', !settings.hidden);
-      settingsToggle.setAttribute('aria-expanded', String(!settings.hidden));
-      if (!settings.hidden) {
-        this.renderNavigatorSettings();
-        this.session?.checkReady?.().then(() => this.renderNavigatorSettings());
-      }
+      this.setSettingsOpen(settings.hidden);
     });
     settings.querySelectorAll('[data-nav-setting]').forEach(control => {
       control.addEventListener('change', () => {
@@ -623,6 +646,9 @@ class NavigatorFeature {
     });
     settings.querySelector('[data-nav-setting="thinkingLevel"]')?.addEventListener('input', event => {
       this.updateThinkingLevelLabel(Number(event.target.value));
+    });
+    settings.querySelector('[data-nav-setting="contextSize"]')?.addEventListener('input', event => {
+      this.updateContextSizeLabel(Number(event.target.value));
     });
     this.stopBtn.addEventListener('click', () => this.routines ? this.routines.stop() : this.session?.abort());
     confirmation.querySelector('.bd-navigator-confirmation-cancel').addEventListener('click', () => this.resolveConfirmation(false));
@@ -694,6 +720,13 @@ class NavigatorFeature {
         : 'The configured provider advertises no thinking-level support.';
       this.updateThinkingLevelLabel(nearestIndex);
     }
+    const contextSizes = ['efficient', 'balanced', 'generous'];
+    const contextSize = this.settingsPanel.querySelector('[data-nav-setting="contextSize"]');
+    if (contextSize) {
+      const contextIndex = contextSizes.indexOf(settings.contextSize);
+      contextSize.value = String(contextIndex >= 0 ? contextIndex : 1);
+      this.updateContextSizeLabel(contextIndex >= 0 ? contextIndex : 1);
+    }
     const changeMode = ['automatic', 'proposed', 'none'].includes(settings.changeMode)
       ? settings.changeMode
       : 'automatic';
@@ -703,6 +736,12 @@ class NavigatorFeature {
     const modeLabels = { automatic: 'Automatic', proposed: 'Approval', none: 'No changes' };
     const changeValue = this.settingsPanel.querySelector('.bd-navigator-change-value');
     if (changeValue) changeValue.textContent = modeLabels[changeMode];
+  }
+
+  updateContextSizeLabel(index) {
+    const label = this.settingsPanel?.querySelector('.bd-navigator-context-value');
+    if (!label) return;
+    label.textContent = ['Efficient', 'Balanced', 'Generous'][Number(index)] || 'Balanced';
   }
 
   updateThinkingLevelLabel(index) {
@@ -722,8 +761,46 @@ class NavigatorFeature {
       this.renderNavigatorSettings();
       return;
     }
+    if (key === 'contextSize') {
+      const selected = ['efficient', 'balanced', 'generous'][Number(rawValue)];
+      if (!selected) return;
+      await this.session.saveSettings({ [key]: selected });
+      this.renderNavigatorSettings();
+      return;
+    }
     await this.session.saveSettings({ [key]: rawValue });
     this.renderNavigatorSettings();
+  }
+
+  setSettingsOpen(open, { focus = true } = {}) {
+    if (!this.settingsPanel || !this.transcriptEl || !this.composerEl) return;
+    const nextOpen = open === true;
+    if (nextOpen) {
+      this.settingsReturnFocus = document.activeElement;
+      this.setInspectorOpen(false, { focus: false });
+    }
+    this.settingsPanel.hidden = !nextOpen;
+    this.transcriptEl.hidden = nextOpen;
+    this.composerEl.hidden = nextOpen;
+    this.drawer?.classList.toggle('bd-navigator-settings-active', nextOpen);
+    this.settingsToggle?.setAttribute('aria-expanded', String(nextOpen));
+    if (this.settingsToggle) {
+      this.settingsToggle.title = nextOpen ? 'Back to chat' : 'Navigator settings';
+      this.settingsToggle.setAttribute('aria-label', nextOpen ? 'Back to chat' : 'Navigator settings');
+    }
+    if (nextOpen) {
+      this.renderNavigatorSettings();
+      this.session?.checkReady?.().then(() => this.renderNavigatorSettings());
+      if (focus) setTimeout(() => this.settingsPanel?.querySelector('.bd-navigator-settings-back')?.focus(), 0);
+    } else if (focus) {
+      const returnFocus = this.settingsReturnFocus;
+      this.settingsReturnFocus = null;
+      if (returnFocus?.isConnected && returnFocus !== this.settingsToggle) {
+        setTimeout(() => returnFocus.focus(), 0);
+      } else {
+        this.focusComposer(true);
+      }
+    }
   }
 
   setInspectorOpen(open, { focus = true } = {}) {
@@ -741,8 +818,12 @@ class NavigatorFeature {
     }
     if (nextOpen) {
       if (this.settingsPanel) this.settingsPanel.hidden = true;
-      this.drawer?.classList.remove('bd-navigator-secondary-open');
-      this.drawer?.querySelector('.bd-navigator-settings')?.setAttribute('aria-expanded', 'false');
+      this.drawer?.classList.remove('bd-navigator-settings-active');
+      if (this.settingsToggle) {
+        this.settingsToggle.setAttribute('aria-expanded', 'false');
+        this.settingsToggle.title = 'Navigator settings';
+        this.settingsToggle.setAttribute('aria-label', 'Navigator settings');
+      }
       this.renderRequestInspection();
       if (focus) setTimeout(() => this.inspectionPanel?.querySelector('.bd-navigator-inspection-back')?.focus(), 0);
     } else if (focus) {
@@ -1037,6 +1118,7 @@ class NavigatorFeature {
   closeDrawer({ restoreFocus = false } = {}) {
     if (!this.drawer) return;
     this.setInspectorOpen(false, { focus: false });
+    this.setSettingsOpen(false, { focus: false });
     this.inputEl?.blur();
     this.inputComposing = false;
     this.isOpen = false;
@@ -1081,9 +1163,7 @@ class NavigatorFeature {
       return;
     }
     if (!this.settingsPanel.hidden) {
-      const toggle = this.drawer.querySelector('.bd-navigator-settings');
-      toggle.click();
-      toggle.focus();
+      this.setSettingsOpen(false);
       return;
     }
     this.closeDrawer({ restoreFocus: true });
@@ -1280,7 +1360,7 @@ class NavigatorFeature {
       const details = document.createElement('details');
       details.className = 'bd-routine-prompt';
       const summary = document.createElement('summary');
-      summary.textContent = `${message.routineName || 'Routine'} · ${message.milestone == null ? 'Requested run' : `Action ${message.milestone}`}`;
+      summary.textContent = `${message.routineName || 'Routine'} · ${message.milestone == null ? 'Requested run' : `Scheduled run at action ${message.milestone}`}`;
       const content = document.createElement('div');
       this.renderText(content, message.content || '');
       details.append(summary, content);

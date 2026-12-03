@@ -7,35 +7,35 @@
   const MAX_FILE_BYTES = 1024 * 1024;
   const MAX_ACTIVITY = 100;
   const id = () => globalThis.crypto.randomUUID();
-  const TEMPLATE_CATALOG_VERSION = 6;
+  const TEMPLATE_CATALOG_VERSION = 7;
   const DEFAULT_TEMPLATES = [
-    { name: 'NPC Brains', interval: 5, instruction: [
+    { name: 'NPC Brains', interval: 5, summary: 'Dedicated, compact brain cards for significant recurring NPCs, separating observed experiences from inferred inner life.', instruction: [
       'Review recent story context and the Story Card directory. Select only significant recurring NPCs with meaningful new experiences; otherwise make no change.',
       'For each selected NPC, use search_story_cards and get_story_card to find and read any existing dedicated brain card and relevant character card before editing. Maintain one compact Story Card titled "NPC Brain — [name]" with Type "NPC Brain" and distinctive name or alias triggers. Revise an existing brain with propose_story_card_update; use propose_story_card_create only when the NPC has none. Avoid duplicate brains and broad triggers.',
       'In the Entry, distinguish established experiences and outward behavior from inferred private beliefs, feelings, motives, perceptions, and relationships. Ground inferences in observed events, let them evolve, and never present them as canon facts or force their revelation in prose.',
       'Preserve the NPC’s identity card and unrelated lore. Update only when the new context materially changes the brain; do not invent events, delete cards, or write to Plot Essentials. Briefly report what changed or why nothing did.'
     ].join(' ') },
-    { name: 'Automatic Story Cards', interval: 5, instruction: [
+    { name: 'Automatic Story Cards', interval: 5, summary: 'Durable characters, places, objects, and lore that emerge through play; not brain cards.', instruction: [
       'Review recent story developments and the Story Card directory. Identify durable characters, places, objects, or lore worth retrieving later; do not create a card for every passing detail.',
       'Use search_story_cards and get_story_card to find and read relevant existing cards before proposing a change. When a card already covers the subject, revise it with propose_story_card_update and preserve its other fields; reserve propose_story_card_create for subjects no existing card covers. Give new cards specific triggers and an Entry grounded in established story facts.',
       'Leave dedicated NPC Brain cards, Story Arc, and Adventure State to their own Routines. Preserve unrelated card fields and do not delete cards or change Plot Essentials. Make no change when nothing durable or materially new appeared; briefly report the result.'
     ].join(' ') },
-    { name: 'Story Arcs', interval: 10, instruction: [
+    { name: 'Story Arcs', interval: 10, summary: 'A flexible, forward-looking outline of roughly 3–5 beats in Plot Essentials; not a recap.', instruction: [
       'Review recent story progress and all current Plot Essentials. Find any existing Story Arc section before editing.',
       'Use propose_plot_component_change to maintain one concise, forward-looking Story Arc section in Plot Essentials with roughly 3–5 flexible plot beats that give the story model a direction to pursue. Retire completed beats rather than recording them as history; revise or replace beats when player choices change the direction.',
       'Suggest possible developments without declaring them already true or forcing the player down a fixed path. Preserve unrelated Plot Essentials exactly, and leave Adventure State and Story Cards to their own Routines. Make no change if the current arc still fits; briefly report the result.'
     ].join(' ') },
-    { name: 'State Management', interval: 5, instruction: [
+    { name: 'State Management', interval: 5, summary: 'A compact Adventure State section in Plot Essentials, updated only from established changes and player-defined rules.', instruction: [
       'Review recent story events and all current Plot Essentials, including any Adventure State section. Compare established changes with recorded states; do not recompute the whole adventure from guesswork.',
       'Use propose_plot_component_change to maintain one compact, clearly labeled Adventure State section in Plot Essentials for story-relevant location, inventory, injuries, resources, commitments, abilities, or other evidenced categories. Add a category only when play establishes its relevance. Use numeric values or calculations only when the player or story has defined their rules.',
       'Treat player-added or edited states as authoritative until an explicit story event changes them. Flag contradictions or uncertainty instead of silently overwriting a value. Preserve unrelated Plot Essentials exactly; do not modify Story Cards or Story Arc. Skip when no supported state transition occurred and briefly report the result.'
     ].join(' ') },
-    { name: 'Scene Compass', interval: 10, instruction: [
+    { name: 'Scene Compass', interval: 10, summary: 'A short, current-scene pacing or tone cue in Author’s Note, without dictating events.', instruction: [
       'Review the recent scene, player choices, and current Author’s Note. Decide whether a meaningful shift in tension, pace, or tone needs gentle guidance; do nothing when the scene is already working.',
       'Use propose_plot_component_change to maintain at most one short, clearly labeled Scene Compass line in Author’s Note. Suggest a present-scene storytelling emphasis, not a plot event or outcome. Respect the player’s explicit style and boundaries; preserve every unrelated part of Author’s Note exactly.',
       'Update or remove your line when it becomes stale. Avoid constant rewrites, railroading, repeating the Story Arc, or asserting facts not established by the story. Briefly report what changed or why no change was needed.'
     ].join(' ') },
-    { name: 'Continuity Watch', interval: 10, instruction: [
+    { name: 'Continuity Watch', interval: 10, summary: 'Small corrections to clear, evidenced contradictions in existing lore; reports uncertain issues instead of inventing fixes.', instruction: [
       'Compare recent story evidence with existing Plot Essentials, Story Cards, and Story Summary. Look for a material, clearly demonstrable contradiction or stale fact that would mislead later play; do not treat ambiguity or a deliberate mystery as an error.',
       'Read a relevant Story Card with get_story_card before correcting it. If evidence is strong, make the smallest correction to an existing card or Plot Essentials with propose_story_card_update or propose_plot_component_change while preserving unrelated content. Do not create new lore, rewrite an entire scene, or delete anything.',
       'Auto Summarization may rewrite Story Summary, so report a summary-only issue rather than repeatedly fighting it unless the player specifically asks for a correction. If evidence is insufficient, report the concern without making a change; otherwise skip quietly. Briefly cite the story evidence for any correction.'
@@ -108,7 +108,7 @@
         const pristineIndex = untouched.findIndex(rule => rule.name === template.name && rule.interval === template.interval
           && rule.instruction === template.instruction && rule.enabled === false
           && (rule.mode === undefined || rule.mode === 'scheduled') && (rule.command === undefined || rule.command === null));
-        if (pristineIndex !== -1) front.push(untouched.splice(pristineIndex, 1)[0]);
+        if (pristineIndex !== -1) front.push({ ...untouched.splice(pristineIndex, 1)[0], summary: template.summary });
         else if (!untouched.some(rule => rule.name === template.name) && front.length + untouched.length < 100) front.push(template);
       }
     }
@@ -122,7 +122,11 @@
     if (!Number.isInteger(raw.interval) || raw.interval < 1 || raw.interval > 100) throw new Error('Choose an interval from 1 to 100 actions.');
     if (typeof raw.enabled !== 'boolean') throw new Error('Routine enabled must be true or false.');
     if (!newId && (typeof raw.id !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(raw.id))) throw new Error('Invalid Routine ID.');
-    return { id: newId ? id() : raw.id, name: raw.name.trim(), instruction: raw.instruction.trim(), interval: raw.interval, enabled: newId ? false : raw.enabled };
+    const rule = { id: newId ? id() : raw.id, name: raw.name.trim(), instruction: raw.instruction.trim(), interval: raw.interval, enabled: newId ? false : raw.enabled };
+    // Seeded examples carry a one-line summary their cards show instead of the
+    // raw instruction; it is display text only and never affects scheduling.
+    if (typeof raw.summary === 'string' && raw.summary.trim()) rule.summary = raw.summary.trim().slice(0, 300);
+    return rule;
   }
 
   function migrateRule(raw) {
@@ -345,6 +349,17 @@
     // or the adventure's own switch when it uses separate switches.
     isEnabled(rule) {
       return this.overrideMode ? (this.overrides[rule.id] ?? rule.enabled) : rule.enabled;
+    }
+
+    // The next scheduled run point for an enabled, armed rule, from the latest
+    // observed action count. Runs fire at absolute interval multiples, so the
+    // next point is always the first multiple past the current count — a rule
+    // armed exactly on a multiple waits for the following one, never firing
+    // immediately. Returns null when the count is not known yet.
+    scheduleInfo(rule) {
+      if (!rule || !this.isEnabled(rule) || !this.observed.has(rule.id)) return null;
+      if (!Number.isSafeInteger(this.count) || this.count < 0) return null;
+      return { count: this.count, nextAt: (Math.floor(this.count / rule.interval) + 1) * rule.interval };
     }
 
     async loadOverrides() {
