@@ -33,6 +33,7 @@ object BetterDungeonPlatformConfig {
         "inputHistory",
         "customDynamic",
         "navigator",
+        "announcements",
     )
 
     fun toJson(): String = JSONObject()

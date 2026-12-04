@@ -2461,6 +2461,22 @@ body.mobile .nav-item {
   flex-shrink: 0;
 }
 
+/* === Developer Announcement Banner === */
+.announcement-banner .update-banner-content a {
+  color: var(--accent);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.announcement-banner[data-type="warning"] {
+  background: var(--warning-muted);
+  border-color: var(--bd-warning-border);
+}
+
+.announcement-banner[data-type="warning"] .announcement-banner-icon {
+  background: var(--warning);
+}
+
 /* === What's New Update Checks === */
 .whats-new-update-checks {
   display: flex;
