@@ -3434,6 +3434,7 @@ html[data-bd-form-factor="mobile"] .bd-routine-button { min-height: 40px; }
   border-radius: var(--bd-radius-lg);
   box-shadow: var(--bd-shadow-md);
   color: var(--bd-text-primary);
+  font-family: var(--bd-font-family-primary);
   font-size: var(--bd-font-size-sm);
   line-height: 1.4;
 }
