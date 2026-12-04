@@ -27,7 +27,7 @@
 
 1. Install BetterDungeon for your platform and open an [AI Dungeon adventure](https://play.aidungeon.com/).
 2. Open the BetterDungeon popup to switch on and configure the features you want.
-3. For Navigator, Character Prefill, or Ultrascripts AI, add your own provider key in **AI Connections**. Gemini is the simple setup; OpenRouter and custom endpoints are available in Advanced. [AI setup guide](docs/AI.md)
+3. For Navigator, Character Presets, or Ultrascripts AI, add your own provider key in **AI Connections**. Gemini is the simple setup; OpenRouter and custom endpoints are available in Advanced. [AI setup guide](docs/AI.md)
 
 You can use BetterDungeon's non-AI features without configuring an AI provider. Most features have their own switch, so you can keep the experience as light or as involved as you like.
 
@@ -36,18 +36,20 @@ You can use BetterDungeon's non-AI features without configuring an AI provider. 
 | What you want to do | Tools to try |
 | --- | --- |
 | **Play with more control** | Command and Try modes, input history, mode colors, and customizable desktop hotkeys. |
-| **Keep a growing world organized** | Per-adventure Notes, Plot and Character Presets, Story Card scanning and analytics, trigger highlighting, and a docked editor. |
+| **Keep a growing world organized** | Per-adventure Notes, Plot and Character Presets, Story Card scanning and analytics, and trigger highlighting. |
 | **Get help with the adventure** | Navigator's context-aware chat, research, and reviewable edits. |
-| **Put recurring work on autopilot** | Navigator Routines, Custom Dynamic model pools, and optional automatic See requests. |
+| **Put recurring work on autopilot** | Navigator Routines and Custom Dynamic model pools. |
 | **Extend AI Dungeon scripts** | Permission-controlled Ultrascripts modules for widgets, AI, audio, public web reads, time, weather, and more. |
 
-Alpha's current horizontal action bar works on desktop and mobile, with Image and Video under See. The [input-menu guide](docs/INPUT-MENU.md) covers the controls and older layouts; [Ultrascripts examples](examples/README.md) are a starting point for script authors.
+The input controls — mode colors, Try and Command modes, and input history — work with AI Dungeon's current interface on desktop and mobile. The [input-menu guide](docs/INPUT-MENU.md) covers the controls and older layouts; [Ultrascripts examples](examples/README.md) are a starting point for script authors.
 
-### New in v2.1: Navigator and Routines
+### Navigator and Routines
 
-Select **Navigator** on the right side of an adventure to open its chat and Routines. Navigator is an assistant grounded in your adventure. Ask it questions, have it look through Story Cards, or request changes to adventure content. Its change setting lets you choose automatic verified edits, proposals to review, or conversation without edits.
+Select the **Navigator** launcher — the telescope beside your adventure — to open its drawer, with Chat and Routines tabs. Navigator is an assistant grounded in your adventure. Ask it questions, have it look through Story Cards, or request changes to adventure content. Its change setting lets you choose automatic verified edits, proposals to review, or conversation without edits. A Context size setting (Efficient, Balanced, or Generous) caps how much of your adventure Navigator sends on each turn.
 
-Routines take that help into the background: write an instruction, choose how many completed actions should pass between runs, and Navigator handles it while you play. [Read the Routines guide](docs/NAVIGATOR_ROUTINES.md).
+Routines take that help into the background: write an instruction, choose how many completed actions should pass between runs, and Navigator handles it while you play. Each Routine shows its last and next run and can be run on demand; past runs are listed under Activity, inside the Routines tab. [Read the Routines guide](docs/NAVIGATOR_ROUTINES.md).
+
+Occasional short announcements from the developer — known issues, incoming fixes, and update news — appear in the popup and in the app.
 
 The popup's **What's New** section has the fuller release notes.
 
