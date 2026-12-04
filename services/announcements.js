@@ -1,6 +1,6 @@
 // BetterDungeon - Developer Announcements
 // Fetches short developer messages (known issues, incoming fixes, update
-// news) from a JSON feed hosted on the repo's `announcements` branch and
+// news) from a JSON feed hosted in a dedicated GitHub Gist and
 // surfaces the newest active one in the popup and in the game page.
 // Announcements are content, not an update mechanism, so every install
 // checks — including store-managed copies the update check skips.
@@ -10,7 +10,7 @@
 
   if (globalThis.BetterDungeonAnnouncements) return;
 
-  var FEED_URL = 'https://raw.githubusercontent.com/ComputerKWasTaken/BetterDungeon/announcements/announcements.json';
+  var FEED_URL = 'https://gist.githubusercontent.com/ComputerKWasTaken/808d79b4b123b13e8af1e3e6c1d78da0/raw/announcements.json';
   var STORAGE_KEY = 'betterDungeonAnnouncements';
   var CHECK_INTERVAL_MS = 60 * 60 * 1000;
   var FAILURE_RETRY_MS = 15 * 60 * 1000;
