@@ -193,6 +193,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initUltrascriptsSettings();
   initWhatsNew();
   initUpdateCheck();
+  initAnnouncements();
   initCollapsibleSections();
   initFeatureSearch();
   initQuickToggles();
@@ -2649,6 +2650,57 @@ function initUpdateCheck() {
       updateStatusCache = status;
       renderUpdateStatus(status);
     });
+}
+
+// ============================================
+// DEVELOPER ANNOUNCEMENTS
+// ============================================
+
+let activeAnnouncement = null;
+
+function renderAnnouncement(message) {
+  const banner = document.getElementById('announcement-banner');
+  if (!banner) return;
+  activeAnnouncement = message || null;
+  if (!message) {
+    banner.hidden = true;
+    return;
+  }
+
+  banner.dataset.type = message.type === 'warning' ? 'warning' : 'info';
+  const textEl = document.getElementById('announcement-banner-text');
+  if (textEl) textEl.textContent = message.text;
+  const linkEl = document.getElementById('announcement-banner-link');
+  if (linkEl) {
+    if (message.url) {
+      linkEl.href = message.url;
+      linkEl.textContent = message.urlLabel || 'Learn more';
+      linkEl.hidden = false;
+    } else {
+      linkEl.hidden = true;
+    }
+  }
+  const dismissBtn = document.getElementById('announcement-banner-dismiss');
+  if (dismissBtn) dismissBtn.hidden = message.dismissible === false;
+  banner.hidden = false;
+}
+
+function initAnnouncements() {
+  const banner = document.getElementById('announcement-banner');
+  const announcements = window.BetterDungeonAnnouncements;
+  if (!banner || !announcements) return;
+
+  document.getElementById('announcement-banner-dismiss')?.addEventListener('click', async () => {
+    const id = activeAnnouncement?.id;
+    banner.hidden = true;
+    if (id) renderAnnouncement(await announcements.dismiss(id));
+  });
+
+  // The module runs directly in the popup on every platform; there is no
+  // background badge or worker state to keep in sync.
+  announcements.checkIfDue()
+    .then((message) => renderAnnouncement(message))
+    .catch(() => {});
 }
 
 // ============================================

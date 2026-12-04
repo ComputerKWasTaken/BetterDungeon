@@ -70,6 +70,20 @@
     </div>
   </div>
 
+  <!-- Developer Announcement Banner -->
+  <div class="update-banner announcement-banner" id="announcement-banner" data-type="info" hidden>
+    <span class="update-banner-icon announcement-banner-icon"><span class="icon-megaphone"></span></span>
+    <div class="update-banner-content">
+      <span id="announcement-banner-text"></span>
+      <a id="announcement-banner-link" href="#" target="_blank" rel="noopener" hidden>Learn more</a>
+    </div>
+    <div class="update-banner-actions">
+      <button class="btn btn-icon btn-ghost" id="announcement-banner-dismiss" type="button" aria-label="Dismiss announcement" title="Dismiss">
+        <span class="icon-x"></span>
+      </button>
+    </div>
+  </div>
+
   <!-- Main Content -->
   <main class="main">
     
@@ -150,6 +164,13 @@
                   <div>
                     <h4>Input mode colors restored</h4>
                     <p>AI Dungeon's interface update broke the colors for input modes and the Try and Command actions. Both are fixed.</p>
+                  </div>
+                </article>
+                <article class="whats-new-highlight">
+                  <span class="whats-new-highlight-icon whats-new-highlight-icon-navigator icon-megaphone" aria-hidden="true"></span>
+                  <div>
+                    <h4>Developer announcements</h4>
+                    <p>BetterDungeon can now display short announcements from the developer in the app and the popup: known issues, incoming fixes, and update news, no release required.</p>
                   </div>
                 </article>
               </div>
@@ -1660,6 +1681,7 @@
   <script src="utils/webview-polyfill.js"></script>
   <script src="services/ai/config.js"></script>
   <script src="services/update-check.js"></script>
+  <script src="services/announcements.js"></script>
   <script src="popup-ai-endpoint.js"></script>
   <script src="popup.js"></script>
 </body>

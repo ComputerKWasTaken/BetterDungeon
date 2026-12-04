@@ -18,6 +18,7 @@
     "scripts": [
       "utils/browser-polyfill.js",
       "services/update-check.js",
+      "services/announcements.js",
       "background.js",
       "services/ai/config.js",
       "modules/ai/executor.js",
@@ -100,6 +101,7 @@
         "services/navigator/routines.js",
         "services/navigator/routines-view.js",
         "services/story-card-scanner.js",
+        "services/announcements.js",
         "features/ultrascripts_feature.js",
         "core/feature-manager.js",
         "features/command_feature.js",
@@ -113,6 +115,7 @@
         "features/input_history_feature.js",
         "features/custom_dynamic_feature.js",
         "features/navigator_feature.js",
+        "features/announcements_feature.js",
         "main.js"
       ],
       "css": ["core/theme-variables.css", "styles.css", "fonts/lucide/lucide.css"],
