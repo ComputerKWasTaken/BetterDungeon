@@ -49,7 +49,7 @@ Select the **Navigator** launcher — the telescope beside your adventure — to
 
 Routines take that help into the background: write an instruction, choose how many completed actions should pass between runs, and Navigator handles it while you play. Each Routine shows its last and next run and can be run on demand; past runs are listed under Activity, inside the Routines tab. [Read the Routines guide](docs/NAVIGATOR_ROUTINES.md).
 
-Occasional short announcements from the developer — known issues, incoming fixes, and update news — appear in the popup and in the app.
+Developer announcements about known issues, incoming fixes, and update news appear in the browser extension popup and in BetterDungeon Settings on Android.
 
 The popup's **What's New** section has the fuller release notes.
 

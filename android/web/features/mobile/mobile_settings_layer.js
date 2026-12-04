@@ -24,36 +24,24 @@ ${settingsCogSvg}
 </div></div></span>
     `;
 
-    // Clone the current drawer action so the injected control inherits AI
+    // Match the current drawer action so the injected control inherits AI
     // Dungeon's live styling instead of relying on hashed class names.
     function createDrawerSettingsButton(sourceButton) {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = sourceButton.className;
         button.style.cssText = sourceButton.style.cssText;
-        for (const child of sourceButton.childNodes) button.append(child.cloneNode(true));
-        const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
-        let label;
-        while ((label = walker.nextNode())) {
-            if (label.textContent.trim() === 'Guidebook' && !label.parentElement.closest('svg')) break;
-        }
-
         button.classList.add('bd-mobile-settings');
         button.setAttribute('aria-label', 'BetterDungeon Settings');
         button.setAttribute('title', 'BetterDungeon Settings');
-        const icon = button.querySelector('svg, .font_icons, img, [data-icon]');
+        const icon = document.createElement('span');
+        icon.className = sourceButton.firstElementChild?.getAttribute('class') || '';
         // Keep the two inline icons' gradient references independent.
-        const drawerCog = settingsCogSvg.trim().replaceAll('bd-gradient-cog', 'bd-drawer-gradient-cog');
-        if (label) {
-            label.textContent = 'BetterDungeon';
-            if (icon && !icon.contains(label)) icon.outerHTML = drawerCog;
-            else button.insertAdjacentHTML('afterbegin', drawerCog);
-        } else {
-            button.innerHTML = drawerCog + '<span>BetterDungeon</span>';
-        }
-        button.querySelectorAll('[id]').forEach(child => {
-            if (!child.closest('svg')) child.removeAttribute('id');
-        });
+        icon.innerHTML = settingsCogSvg.trim().replaceAll('bd-gradient-cog', 'bd-drawer-gradient-cog');
+        const label = document.createElement('span');
+        label.className = sourceButton.lastElementChild?.getAttribute('class') || '';
+        label.textContent = 'BetterDungeon';
+        button.append(icon, label);
         button.addEventListener('click', onSettingsClick);
         return button;
     }
@@ -68,19 +56,19 @@ ${settingsCogSvg}
         }
     }
     function injectSettingsButtons() {
-        // 1. Home Page Target - directly above Guidebook in the drawer.
-        const drawerActions = document.querySelectorAll(
-            '[aria-label="Guidebook"], a, button, [role="menuitem"], [role="button"]'
-        );
-        drawerActions.forEach(guidebookButton => {
-            if (guidebookButton.getAttribute('aria-label') !== 'Guidebook'
-                && ![...guidebookButton.childNodes, ...guidebookButton.querySelectorAll('span, div, p')]
-                    .some(label => label.textContent.trim() === 'Guidebook')) return;
-            const drawerGroup = guidebookButton.parentElement;
-            if (!drawerGroup || guidebookButton.previousElementSibling?.matches('.bd-mobile-settings')) return;
+        // 1. Home Page Target - below Settings, or above Guidebook when signed out.
+        for (const guidebook of document.querySelectorAll('[role="dialog"] [aria-label="Guidebook"]')) {
+            const drawer = guidebook.closest('[role="dialog"]');
+            const settings = drawer.querySelector('[aria-label="Settings"]');
+            const existing = drawer.querySelector('button.bd-mobile-settings');
+            const adjacent = settings ? settings.nextElementSibling : guidebook.previousElementSibling;
+            if (existing && existing === adjacent) continue;
 
-            drawerGroup.insertBefore(createDrawerSettingsButton(guidebookButton), guidebookButton);
-        });
+            existing?.remove();
+            const button = createDrawerSettingsButton(settings || guidebook);
+            if (settings) settings.after(button);
+            else guidebook.before(button);
+        }
 
         // 2. Adventure Page Target (next to the Model Switcher / Undo / Redo)
         // Find the specific wrapper by looking for the "Game settings" or "Undo change" aria-labels

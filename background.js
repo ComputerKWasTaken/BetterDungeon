@@ -832,11 +832,6 @@ if (typeof importScripts === 'function') {
     console.error('[BetterDungeon/background] Failed to load update check:', error);
   }
   try {
-    importScripts('services/announcements.js');
-  } catch (error) {
-    console.error('[BetterDungeon/background] Failed to load announcements:', error);
-  }
-  try {
     importScripts('background-ai-openai-compatible.js');
   } catch (error) {
     console.error('[BetterDungeon/background] Failed to load AI runtime:', error);

@@ -35,8 +35,7 @@
     'notes',
     'inputHistory',
     'customDynamic',
-    'navigator',
-    'announcements'
+    'navigator'
   ];
 
   const safeAndroidCapabilities = {

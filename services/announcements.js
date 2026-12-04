@@ -1,7 +1,7 @@
 // BetterDungeon - Developer Announcements
 // Fetches short developer messages (known issues, incoming fixes, update
 // news) from a JSON feed hosted in a dedicated GitHub Gist and
-// surfaces the newest active one in the popup and in the game page.
+// surfaces the newest active one in the BetterDungeon popup.
 // Announcements are content, not an update mechanism, so every install
 // checks — including store-managed copies the update check skips.
 

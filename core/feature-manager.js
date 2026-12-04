@@ -73,10 +73,6 @@ class FeatureManager {
       this.featureClasses.set('navigator', NavigatorFeature);
     }
 
-    if (typeof AnnouncementsFeature !== 'undefined') {
-      this.featureClasses.set('announcements', AnnouncementsFeature);
-    }
-
     const platform = window.BetterDungeonPlatform;
     if (platform?.supportsFeature) {
       for (const id of this.featureClasses.keys()) {
@@ -90,7 +86,7 @@ class FeatureManager {
 
     this.featureClasses.forEach((FeatureClass, id) => {
       // Always-on QOL features that don't need user toggling
-      const alwaysEnabled = ['storyCardAnalytics', 'announcements'];
+      const alwaysEnabled = ['storyCardAnalytics'];
       // Features that are disabled by default
       const defaultOff = ['customDynamic'];
       

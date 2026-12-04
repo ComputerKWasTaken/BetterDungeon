@@ -3415,64 +3415,6 @@ html[data-bd-form-factor="desktop"] .bd-widget-module-controls {
 }
 html[data-bd-form-factor="mobile"] .bd-routine-button { min-height: 40px; }
 
-/* Developer announcement banner: below the Navigator launcher/drawer in
-   z-order (2147482998+) so it never covers BD's own panels. */
-.bd-announcement-banner {
-  position: fixed;
-  z-index: 2147482990;
-  top: calc(8px + env(safe-area-inset-top));
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: var(--bd-space-2);
-  box-sizing: border-box;
-  max-width: min(720px, calc(100vw - 24px));
-  padding: var(--bd-space-2) var(--bd-space-3);
-  background: var(--bd-surface-raised);
-  border: 1px solid var(--bd-border-default);
-  border-radius: var(--bd-radius-lg);
-  box-shadow: var(--bd-shadow-md);
-  color: var(--bd-text-primary);
-  font-family: var(--bd-font-family-primary);
-  font-size: var(--bd-font-size-sm);
-  line-height: 1.4;
-}
-.bd-announcement-banner[data-type="warning"] {
-  background: var(--bd-warning-bg);
-  border-color: var(--bd-warning-border);
-}
-.bd-announcement-banner-icon {
-  display: inline-flex;
-  flex: 0 0 auto;
-  color: var(--bd-accent-primary);
-}
-.bd-announcement-banner[data-type="warning"] .bd-announcement-banner-icon {
-  color: var(--bd-warning);
-}
-.bd-announcement-banner-text { min-width: 0; }
-.bd-announcement-banner-link {
-  flex: 0 0 auto;
-  color: var(--bd-accent-light, var(--bd-accent-primary));
-  font-weight: var(--bd-font-weight-semibold);
-  white-space: nowrap;
-}
-.bd-announcement-banner-dismiss {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  background: transparent;
-  border: 0;
-  border-radius: var(--bd-radius-md);
-  color: var(--bd-text-secondary);
-  cursor: pointer;
-}
-.bd-announcement-banner-dismiss:hover { color: var(--bd-text-primary); }
-
 .bd-navigator-launcher {
   position: fixed;
   z-index: 2147482998;
